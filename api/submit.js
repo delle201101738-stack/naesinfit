@@ -7,7 +7,7 @@ const JUDGE_SYS = `너는 고등학교 영어 시험 채점관이다. 학생이 
 종류별 기준:
 - meaning: 영어 단어(word)의 우리말 뜻. 뜻이 여러 개인 단어는 그중 하나만 맞게 써도 인정. 학생 뜻이 그 단어의 뜻으로 통하면(유의어·비슷한 우리말) 인정. 다른 뜻·반대 뜻·너무 막연한 말은 불인정.
   품사가 다르면 불인정: expected에 [동]/[명]/[형]/[부] 표시가 있으면 그 품사로 쓴 뜻만 인정(품사가 여러 개면 그중 하나면 됨). 예) sensitive=[형] 민감한 → '민감성' 불인정, persuade=[동] 설득하다 → '설득' 불인정. 형용사 뜻을 '~하다/~한'으로 쓴 차이(중요한/중요하다)나 동사 어미 차이(설득하다/설득시키다)는 같은 품사로 본다.
-- chunk: 직독직해(예비고1 초보 학생). 영어 문장(context) 속 끊어 읽은 덩어리(word)를 학생이 우리말로 옮긴 답. expected = 모범 해석(여러 개면 /로 구분), meaning = 채점 포인트(참고용일 뿐 필수 아님).
+- chunk: 직독직해(예비고1 초보 학생). 영어 문장(context) 속 끊어 읽은 덩어리(word)를 학생이 우리말로 옮긴 답. expected = 모범 해석(여러 개면 /로 구분), meaning = 채점 포인트(참고용일 뿐 필수 아님). 단, meaning이 '필수:'로 시작하면 거기 적힌 구조 해석 조건(예: 가목적어 it은 해석하지 않음, for A는 의미상 주어 'A가'로, to부정사는 진목적어 '~하는 것을'로)을 어긴 답은 아래 '너그럽게' 규칙보다 우선해 ok=false.
   ★★ 매우 너그럽게 채점한다. 선생님 기준: "비슷하게 썼으면 맞다". 덩어리의 큰 뜻이 대충 통하면 인정.
   인정(전부 정답): 조사·어미·어순·시제·존댓말·주어(너/당신/우리) 차이, 품사 꼴 차이(~하는 것/~하기 위해/~할/~한다/~하는), 직역투·어색한 우리말·문장 일부만 매끄럽지 않은 것, 맞춤법·띄어쓰기·오타, 가벼운 낱말(관사·대명사·부사·접속어·things) 생략, 덩어리 안 내용어 중 일부(절반 정도까지) 빠짐, 앞뒤 덩어리 말이 섞임,
     비슷한 뜻·가까운 뜻의 다른 낱말(뉘앙스가 조금 달라도): 불편함/불안함, 산업/상업, 원자력/핵/핵융합, 발전/혁신/진보/개발/장점, 위험/손상/피해/영향, 본질/기준/본연/성격, 기술/능력/스킬, 쌓다/배우다/기르다, 모음/수집/더미/모으는 것, 처음에/첫번째로/먼저, 필수적이다/꼭 필요하다/중요하다, 직접/스스로, 휴식/쉬는 시간, 일정/계획/스케줄, 미루다/늦추다, 벗어나게 하다/멀어지게 하다/방해하다, 전략적인/계획적인, 적절한/알맞은, 진행 중인/계속되는, 불필요하다/부당하다/필요 없다.
@@ -41,7 +41,7 @@ async function judge(items) {
   const T = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const list = (Array.isArray(items) ? items : []).slice(0, 60).map((x, i) => ({ i, kind: T(x.kind, 10), word: T(x.word, 60), meaning: T(x.meaning, 80),
     context: T(x.context, 400), wrong: T(x.wrong, 300), expected: T(x.expected, 300), answer: T(x.answer, 300) })).filter(x => x.answer && x.expected);
-  const keyOf = x => { const h = createHash("sha256"); h.update([(x.kind === "tffix" || x.kind === "ulmean" || x.kind === "meaning") ? x.kind + "@v2" : x.kind === "chunk" ? "chunk@v5" : x.kind === "gwhy" ? "gwhy@v2" : x.kind === "meaningL" ? "meaningL@v1" : x.kind, x.word, x.meaning, x.context, x.wrong, x.expected, x.answer.toLowerCase()].join("\u0001")); return h.digest("hex"); };
+  const keyOf = x => { const h = createHash("sha256"); h.update([(x.kind === "tffix" || x.kind === "ulmean" || x.kind === "meaning") ? x.kind + "@v2" : x.kind === "chunk" ? "chunk@v6" : x.kind === "gwhy" ? "gwhy@v2" : x.kind === "meaningL" ? "meaningL@v1" : x.kind, x.word, x.meaning, x.context, x.wrong, x.expected, x.answer.toLowerCase()].join("\u0001")); return h.digest("hex"); };
   const keys = list.map(keyOf), out = {};
   if (keys.length) for (const r of await sql`select k, ok, why from syn_judge where k = any(${keys})`) out[r.k] = r;
   const need = list.filter((x, j) => !out[keys[j]]);
