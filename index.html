@@ -1277,12 +1277,12 @@ function stCards(part){ const L=[], lab=reShort(labelOf(part),part), items=(C[pa
     for(let i=0;i<A.length;i+=10) card(`전체 단어 ${i+1}–${Math.min(i+10,A.length)}`, "나머지 단어 훑어보기", A.slice(i,i+10).map(r=>`${r.w} — ${r.ko}`).join("\n")); }
   else if(part==="dtv"){ const W=items.filter(it=>stWrongIdx(part,it).length), A=items.filter(it=>!stWrongIdx(part,it).length);
     card(lab, W.length?`틀렸던 단어 ${W.length}개부터 볼게요`:"구문 단어를 한 번 훑어봐요", "재시에서 틀리면 그 단어를 영어·한국어로 5번씩 써야 해요.\n지금 확실히 외우고 가요!");
-    W.forEach(it=>card("❗ 내가 틀린 단어", it.body, it.opt[it.ans], "헷갈리는 보기: "+it.opt.filter((o,k)=>k!==it.ans).join(" · ")+(it.tag?`\n(${it.tag})`:""), 1));
+    W.forEach(it=>card("❗ 내가 틀린 단어", it.body, it.opt[it.ans], String(it.ex||"").split("\n").slice(1).concat(["헷갈리는 보기: "+it.opt.filter((o,k)=>k!==it.ans).join(" · ")]).join("\n")+(it.tag?`\n(${it.tag})`:""), 1));
     if(A.length) card("전체 구문 단어", "나머지 단어 훑어보기", A.map(it=>`${it.body} — ${it.opt[it.ans]}`).join("\n")); }
   else if(part==="dtr"){ card(lab, "직독직해 포인트", "끊어 읽는 덩어리마다 뜻과 문법 포인트를 확인해요.\n재시에서는 칸마다 우리말 뜻을 써요.");
     items.forEach(it=>{ const bad=stWrongIdx(part,it);
       card(`${it.no} · 문장 전체`, it.en, it.ko, (it.pt||[]).length?"📌 "+it.pt.join("\n📌 "):"", bad.length?1:0);
-      card(`${it.no} · 덩어리별`, "끊어서 읽기", it.rows.map((r,j)=>`${bad.includes(j)?"❗":""}${r.n} ${r.w}\n   → ${r.ko}${r.pt?`\n   📌 ${r.pt}`:""}`).join("\n\n"), "", bad.length?1:0); }); }
+      card(`${it.no} · 덩어리별`, "끊어서 읽기", it.rows.map((r,j)=>`${bad.includes(j)?"❗":""}${r.n} ${r.w}\n   → ${r.ko}${(r.exp||r.pt)?`\n   📌 ${String(r.exp||r.pt).replace(/\n/g,"\n      ")}`:""}`).join("\n\n"), "", bad.length?1:0); }); }
   else if(part==="dtg"){ const it=items[0]; const bad=it?stWrongIdx(part,it):[];
     card(lab, "먼저 개념부터", "어법 재시는 X 문장의 틀린 단어 + 고친 말 + 틀린 이유까지 맞아야 정답이에요."+(dtgFull()?"\n↻ 통재시라 재시에 문장 5개가 더 나와요. 개념을 꼭 보고 가요!":""));
     ((C.study||{}).dtg||[]).forEach(c=>card("📘 개념", c.h, c.b, c.ex));
@@ -2719,7 +2719,7 @@ function grade(part,it,a,gi){
       d.push({ok:koMatch(mine,r.ko,r.koAlt), label:r.w, mine:mine||"무응답", right:r.ko}); });
   } else if(part==="dtr"){
     it.rows.forEach((r,i)=>{ const mine=String(a[i]||"").trim();
-      d.push({ok:!dtrRej(mine,r)&&dtrMatch(mine,r), rej:dtrRej(mine,r)||undefined, label:`${r.n} ${r.w}`, mine:mine||"무응답", right:r.ko, ex:[r.pt, i===it.rows.length-1?"전체 해석: "+it.ko:""].filter(Boolean).join(" · ")||undefined}); });
+      const rw=dtrRejWhy(mine,r); d.push({ok:!dtrRej(mine,r)&&dtrMatch(mine,r), rej:dtrRej(mine,r)||undefined, label:`${r.n} ${r.w}`, mine:mine||"무응답", right:r.ko, ex:[rw?"❗ "+rw:"", r.exp||r.pt, i===it.rows.length-1?"전체 해석: "+it.ko:""].filter(Boolean).join("\n")||undefined}); });
   } else if(part==="dtg"){
     it.rows.forEach((r,i)=>{ const m=a[i]||{}, t=String(m.t||"").trim(), tk=String(r.en).split(/\s+/), hit=dtgHitOK(r,m,String(m.t||"").trim());
       const pw=m.w!=null&&tk[m.w]?tk[m.w].replace(/[.,!?;:]+$/,""):"";
@@ -2787,6 +2787,7 @@ const dtrNorm=t=>String(t||"").replace(/\([^)]*\)/g,"").replace(/[\s.,!?'"“”
 function dtrMatch(mine, r){ const m=dtrNorm(mine); if(!m) return false; return [r.ko].concat(r.koAlt||[]).some(x=>dtrNorm(x)===m); }
 /* 덩어리별 금지어(r.rej): 예) 가목적어 it을 '그것을'로, 의미상 주어 for A를 'A를 위해'로 옮기면 바로 오답 · AI에도 안 보냄 */
 function dtrRej(mine, r){ const m=dtrNorm(mine); return !!m && (r.rej||[]).some(x=>m.includes(dtrNorm(x))); }
+function dtrRejWhy(mine, r){ const m=dtrNorm(mine), k=(r.rej||[]).find(x=>m&&m.includes(dtrNorm(x))); return k?((r.rejWhy||{})[k]||""):""; }
 /* ───── 주관식 '뜻이 통하면 정답' — 채점에서 틀린 주관식만 모아 AI에게 한 번에 물어봄 ─────
    유의어·같은 뜻 우리말·같은 뜻 영작이면 정답 처리 (x.ai). 인터넷이 안 되면 원래 채점 그대로 */
 function aiCands(){
@@ -2823,7 +2824,7 @@ async function aiJudge(){
       body:JSON.stringify({action:"judge", items:C.map(({i,j,...o})=>o).concat(D.map(({ok,why,...o})=>o))})});
     const js=await r.json(); let n=0; if(!r.ok||!Array.isArray(js.res)) throw new Error("judge");
     (js.res||[]).forEach(v=>{ if(v.i>=C.length){ const c=D[v.i-C.length]; if(c){ c.ok=!!v.ok||!!v.none; c.why=v.why||""; } return; }
-      const c=C[v.i]; if(!c||!v.ok) return; const x=Q.detail[c.i][c.j]; if(x.gy){ x.base=true; return; } x.ok=true; x.ai=true; x.aiWhy=v.why||""; n++; });
+      const c=C[v.i]; if(c&&!v.ok&&c.kind==="chunk"&&v.why){ const y=Q.detail[c.i][c.j]; y.ex="🤖 "+v.why+(y.ex?"\n"+y.ex:""); } if(!c||!v.ok) return; const x=Q.detail[c.i][c.j]; if(x.gy){ x.base=true; return; } x.ok=true; x.ai=true; x.aiWhy=v.why||""; n++; });
     fin(); return n;
   }catch(e){ D.forEach(c=>{ c.ok=true; }); fin(); return 0; } finally{ clearTimeout(tm); }
 }
@@ -2920,7 +2921,7 @@ function showResult(){
         <div style="font-size:12.5px;font-weight:800;margin-bottom:3px"><span style="color:${x.ok?"var(--ok)":"var(--no)"}">${x.ok?"✓":"✗"}</span> ${r.n}${r.add?` <span class="vd part" style="font-size:10.5px">+추가</span>`:""} · 정답 <b>${r.ans}</b>${r.ans==="X"?` · ${esc(r.wrong)} → <b>${esc(r.fix.slice(0,3).join(" / "))}</b>`:""}</div>
         <div style="font-size:14px;line-height:1.6">${esc(r.en)}</div>
         ${x.ok?"":`<div style="font-size:12.5px;color:var(--ink-3);margin-top:2px">내 답: ${esc(x.mine||"")}</div>`}
-        <div style="margin-top:4px;font-size:12.5px;color:var(--ink-2);line-height:1.65">💡 ${esc(r.ex)}${r.src?` <span style="color:var(--ink-3)">(${esc(r.src)})</span>`:""}</div></div>`; }).join("")).join("") : "";
+        <div style="margin-top:4px;font-size:12.5px;color:var(--ink-2);line-height:1.65;white-space:pre-line">💡 ${esc(r.ex)}${r.src?` <span style="color:var(--ink-3)">(${esc(r.src)})</span>`:""}</div></div>`; }).join("")).join("") : "";
   $("#review-list").innerHTML=(dtgAll?`<div style="padding:14px 16px"><div style="font-size:15px;font-weight:800;margin-bottom:4px">📖 정답 및 해설 · 전체 ${Q.items.reduce((a,it)=>a+(it.rows||[]).length,0)}문장</div>${dtgAll}</div>`:"")+Q.items.map((it,i)=>{
     if(dtgAll && Q.pl[i]==="dtg") return "";
     if((Q.oor||{})[i]) return `<div class="rv"><div class="rv-h" style="cursor:default"><span class="mark" style="background:var(--surface-3);color:var(--ink-3)">🚫</span>
@@ -2947,7 +2948,7 @@ function showResult(){
             x.smiss&&x.smiss.length?`<span style="font-size:12px;color:var(--no);font-weight:700;margin-left:8px">어형 틀림·누락: ${esc(x.smiss.join(", "))}</span>`:""}</div>`:""}
           <span class="k">내 답</span><span class="bad">${esc(x.mine)}</span><br>
           ${Q.contOK&&isBlankMine(x.mine)?`<span class="k">정답</span><span style="color:var(--ink-3)">이어서 풀지 않으면 보여요</span>`:`<span class="k">정답</span><span class="good">${esc(x.right)}</span>
-          ${x.ex?`<div style="margin-top:6px;font-size:12.5px;color:var(--ink-2);line-height:1.65">💡 ${esc(x.ex)}</div>`:""}`}
+          ${x.ex?`<div style="margin-top:6px;font-size:12.5px;color:var(--ink-2);line-height:1.65;white-space:pre-line">💡 ${esc(x.ex)}</div>`:""}`}
           ${selfOK(Q.pl[i],x)?`<div style="margin-top:8px"><button class="btn-sm" style="padding:8px 14px;font-size:12.5px" data-self="${i}.${j}">맞게 썼어요 · 정답 처리</button></div>`:""}
         </div>`).join("")||`<div class="expl">전부 맞았어요 👏</div>`}</div></div>`;
   }).join("");
@@ -3030,7 +3031,7 @@ async function dtRankLoad(wait){ const el=()=>document.getElementById("dt-rank")
     if(el()) el().innerHTML=me?dtRankTxt(me)+(me.total!==allSecs().reduce((n,x)=>n+x.c,0)?`<div style="font-size:12px;color:var(--ink-3);font-weight:600;margin-top:3px">석차는 처음 본 날 기록(${me.p100}점) 기준이에요</div>`:""):"아직 반 석차를 낼 수 없어요";
   }catch(e){ if(el()) el().innerHTML=cache?dtRankTxt(cache):"반 석차를 불러오지 못했어요"; } }
 /* 직접 쓴 답(주관식)은 오타 등으로 틀렸을 때 학생이 '맞게 썼어요'로 정답 처리할 수 있음 — 고르기만 하는 문항은 제외 */
-const selfOK=(p,x)=>!!x.mine && x.mine!=="무응답" && String(x.mine).trim()!=="" && (!!x.self || /^(write|twrite|mwrite|wmean|wsynw|wdef|dtr)$/.test(p) || isClozeP(p) || (p==="arrange"&&S.arrMode==="type"));   // 통변형은 x.self(틀린 밑줄을 X하고 고쳐 쓴 경우)만
+const selfOK=(p,x)=>!x.rej && !!x.mine && x.mine!=="무응답" && String(x.mine).trim()!=="" && (!!x.self || /^(write|twrite|mwrite|wmean|wsynw|wdef|dtr)$/.test(p) || isClozeP(p) || (p==="arrange"&&S.arrMode==="type"));   // 통변형은 x.self(틀린 밑줄을 X하고 고쳐 쓴 경우)만
 $("#review-list").addEventListener("click",e=>{
   const sf=e.target.closest("[data-self]");
   if(sf){ const [i,j]=sf.dataset.self.split(".").map(Number);
