@@ -1579,7 +1579,7 @@ function oddItems(part, arr){
 }
 /* 🚫 범위 아님: 학생이 '범위 아님'으로 뺀 문항은 점수에서 제외하고, 다음부터는 출제하지 않음 (준비 화면에서 되돌리기) */
 const oorKey = (part, it) => `${UNIT?UNIT.id:"_"}|${part}|${wkey(it)}`;
-const isOOR = (part, it) => !!(S.oor||{})[oorKey(part,it)];
+const isOOR = (part, it) => !(C&&C.allInOne) && !!(S.oor||{})[oorKey(part,it)];   // 데일리테스트는 범위 아님 없음
 const oorList = part => (itemsOf(part,"all")||[]).filter(it=>isOOR(part,it));
 const itemsOfX = (part, scope) => { const a=itemsOf(part, scope).filter(it=>!isOOR(part,it)); return oddOn(part) ? oddItems(part, a) : a; };
 function scopeCounts(part){
@@ -2032,7 +2032,7 @@ function renderQ(){
       <div style="font-size:30px">🚫</div><div style="font-size:16px;font-weight:800;margin-top:6px">범위 아님으로 뺐어요</div>
       <div style="font-size:13px;color:var(--ink-3);margin-top:6px;line-height:1.6">이 문항은 <b>점수에서 제외</b>되고 다음부터 나오지 않아요.</div>
       <button class="btn-sm" style="margin-top:14px;padding:9px 16px" data-oorx="1">↩ 되돌리기 (다시 풀기)</button></div>`;
-  else if(!Q.review && !Q.re) body+=`<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="wdel" data-oor="1" style="opacity:.85">🚫 시험 범위 아님 · 빼고 풀기</button></div>`;
+  else if(!Q.review && !Q.re && !(C&&C.allInOne)) body+=`<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="wdel" data-oor="1" style="opacity:.85">🚫 시험 범위 아님 · 빼고 풀기</button></div>`;
   $("#quiz-body").innerHTML=body;
   tqStart();
   if(part==="write" || part==="twrite" || part==="mwrite" || (part==="arrange" && S.arrMode==="type")){
@@ -2719,7 +2719,7 @@ function grade(part,it,a,gi){
       d.push({ok:koMatch(mine,r.ko,r.koAlt), label:r.w, mine:mine||"무응답", right:r.ko}); });
   } else if(part==="dtr"){
     it.rows.forEach((r,i)=>{ const mine=String(a[i]||"").trim();
-      d.push({ok:dtrMatch(mine,r), label:`${r.n} ${r.w}`, mine:mine||"무응답", right:r.ko, ex:[r.pt, i===it.rows.length-1?"전체 해석: "+it.ko:""].filter(Boolean).join(" · ")||undefined}); });
+      d.push({ok:!dtrRej(mine,r)&&dtrMatch(mine,r), rej:dtrRej(mine,r)||undefined, label:`${r.n} ${r.w}`, mine:mine||"무응답", right:r.ko, ex:[r.pt, i===it.rows.length-1?"전체 해석: "+it.ko:""].filter(Boolean).join(" · ")||undefined}); });
   } else if(part==="dtg"){
     it.rows.forEach((r,i)=>{ const m=a[i]||{}, t=String(m.t||"").trim(), tk=String(r.en).split(/\s+/), hit=dtgHitOK(r,m,String(m.t||"").trim());
       const pw=m.w!=null&&tk[m.w]?tk[m.w].replace(/[.,!?;:]+$/,""):"";
@@ -2785,6 +2785,8 @@ function dtgHitOK(r,m,t){ const tk=String(r.en).split(/\s+/), pw=m.w!=null&&tk[m
 /* 직독직해 덩어리: 띄어쓰기·문장부호·물결(~)만 빼고 모범 해석/허용 답과 같으면 바로 정답, 나머지는 AI 판정 */
 const dtrNorm=t=>String(t||"").replace(/\([^)]*\)/g,"").replace(/[\s.,!?'"“”‘’~∼·…\-]/g,"");
 function dtrMatch(mine, r){ const m=dtrNorm(mine); if(!m) return false; return [r.ko].concat(r.koAlt||[]).some(x=>dtrNorm(x)===m); }
+/* 덩어리별 금지어(r.rej): 예) 가목적어 it을 '그것을'로, 의미상 주어 for A를 'A를 위해'로 옮기면 바로 오답 · AI에도 안 보냄 */
+function dtrRej(mine, r){ const m=dtrNorm(mine); return !!m && (r.rej||[]).some(x=>m.includes(dtrNorm(x))); }
 /* ───── 주관식 '뜻이 통하면 정답' — 채점에서 틀린 주관식만 모아 AI에게 한 번에 물어봄 ─────
    유의어·같은 뜻 우리말·같은 뜻 영작이면 정답 처리 (x.ai). 인터넷이 안 되면 원래 채점 그대로 */
 function aiCands(){
@@ -2792,7 +2794,7 @@ function aiCands(){
   Q.items.forEach((it,i)=>{ const p=Q.pl[i], a=Q.ans[i], d=Q.detail[i];
     const add=(j,o)=>{ if(d[j]&&!d[j].ok&&String(o.answer||"").trim()) C.push({i,j,...o}); };
     if(p==="wmean") it.rows.forEach((r,j)=>add(j,{kind:(C&&C.lenient)?"meaningL":"meaning", word:r.w, expected:(r.kp?[r.kp]:[r.ko]).concat(r.koAlt||[]).slice(0,8).join(" / "), answer:a[j]}));
-    else if(p==="dtr") it.rows.forEach((r,j)=>add(j,{kind:"chunk", word:r.w, context:T("문장: "+it.en+" | 전체 해석: "+(it.ko||""),400), meaning:r.pt||"", expected:[r.ko].concat(r.koAlt||[]).slice(0,5).join(" / "), answer:a[j]}));
+    else if(p==="dtr") it.rows.forEach((r,j)=>{ if(d[j]&&d[j].rej) return; add(j,{kind:"chunk", word:r.w, context:T("문장: "+it.en+" | 전체 해석: "+(it.ko||""),400), meaning:r.pt||"", expected:[r.ko].concat(r.koAlt||[]).slice(0,5).join(" / "), answer:a[j]}); });
     else if(p==="dtg") it.rows.forEach((r,j)=>{ const m=a[j]||{}; if(r.ans!=="X"||m.ox!=="X"||!dtgHit(r,m)||(d[j]&&d[j].base)) return;
         add(j,{kind:"fix", context:T(String(r.en).split(/\s+/).map((t,k)=>k===m.w?"[["+t+"]]":t).join(" "),400), wrong:r.wrong, expected:r.fix.slice(0,6).join(" / "), meaning:T("어법: "+r.ex,80), answer:m.t}); });
     else if(p==="wsynw") it.rows.forEach((r,j)=>add(j,{kind:"synonym", word:r.w, meaning:r.ko||"", expected:(r.ans||[r.syn].concat(r.alt||[])).filter(Boolean).join(", "), answer:a[j]}));
