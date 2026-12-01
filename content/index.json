@@ -1882,13 +1882,13 @@
   {
    "id": "lvl1",
    "grade": "예비고1",
-   "subject": "레벨테스트",
+   "subject": "신규 레벨테스트",
    "publisher": "헤이즐'S LEVEL TEST",
    "units": [
     {
      "id": "lv01",
      "no": "신규생",
-     "title": "예비고1 영어 레벨테스트",
+     "title": "예비고1 신규 레벨테스트",
      "file": "content/lv01.json",
      "lvl": true,
      "pts": {
