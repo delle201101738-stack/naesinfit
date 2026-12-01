@@ -1878,6 +1878,43 @@
      }
     }
    ]
+  },
+  {
+   "id": "lvl1",
+   "grade": "예비고1",
+   "subject": "레벨테스트",
+   "publisher": "헤이즐'S LEVEL TEST",
+   "units": [
+    {
+     "id": "lv01",
+     "no": "신규생",
+     "title": "예비고1 영어 레벨테스트",
+     "file": "content/lv01.json",
+     "lvl": true,
+     "pts": {
+      "vbb": 6,
+      "gbb": 6,
+      "choice": 6
+     },
+     "total": 18,
+     "labels": {
+      "vbb": "Ⅰ. 어휘 (1~6)",
+      "gbb": "Ⅱ. 어법 (7~12)",
+      "choice": "Ⅲ. 독해 (13~18)"
+     },
+     "verdict": {
+      "vbb": {
+       "pf": 0
+      },
+      "gbb": {
+       "pf": 0
+      },
+      "choice": {
+       "pf": 0
+      }
+     }
+    }
+   ]
   }
  ],
  "ranges": {
@@ -1976,7 +2013,8 @@
    "vbom17",
    "vbom18",
    "vbom19",
-   "vbom20"
+   "vbom20",
+   "lv01"
   ],
   "예비고1 화목": [
    "dt06",
@@ -2004,7 +2042,8 @@
    "vbom17",
    "vbom18",
    "vbom19",
-   "vbom20"
+   "vbom20",
+   "lv01"
   ]
  }
 }
