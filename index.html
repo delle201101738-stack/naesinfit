@@ -1332,7 +1332,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest("[data-stg
     try{ await loadUnit(u); S.grade=gradeOfBook(u.book); save(); renderHome(); renderMy(); }catch(err){ toast(err.message); return; } }
   if(document.getElementById("qpick")&&!document.getElementById("qpick").hidden&&typeof closeQpick==="function") closeQpick();
   stOpen(part); });
-function reCardHTML(){ if(!C||!C.allInOne||!UNIT) return ""; const LP=livePARTS();
+function reCardHTML(){ if(!C||!C.allInOne||!UNIT||C.lvl) return ""; const LP=livePARTS();
   return `<div style="padding:12px 16px 14px;border-top:1px solid var(--line)">
     <div style="font-size:14px;font-weight:800">🔁 영역별 재시</div>
     <div style="font-size:12px;color:var(--ink-3);margin:2px 0 10px;line-height:1.55">영역 하나만 다시 봐요 · <b>전부 맞혀야 통과</b> · 어법은 X 문장의 <b>틀린 이유</b>도 써요</div>
@@ -1412,7 +1412,7 @@ function renderHome(){
   const LP=livePARTS(), tried=LP.filter(p=>bestOf()[p.id]).length;
   const allDone = tried===LP.length && LP.length>0;
   const aV=(C&&C.allInOne&&allDone)?LP.map(p=>{ const b=bestOf()[p.id]; return VERDICT(b.pct,p.id,b.done,b.total); }):null;
-  $("#hero-vd").innerHTML = aV ? (dtStayRule(Object.fromEntries(LP.map((p,i)=>[p.id,aV[i].k]))).why.length?`<span class="vd full" style="background:rgba(255,255,255,.22);color:#fff">🏫 남아서 하고 가기</span>`
+  $("#hero-vd").innerHTML = aV ? (C.lvl?`<span class="vd pass" style="background:rgba(255,255,255,.22);color:#fff">✓ 응시 완료</span>`:dtStayRule(Object.fromEntries(LP.map((p,i)=>[p.id,aV[i].k]))).why.length?`<span class="vd full" style="background:rgba(255,255,255,.22);color:#fff">🏫 남아서 하고 가기</span>`
       :aV.every(v=>v.k==="pass")?`<span class="vd pass" style="background:rgba(255,255,255,.22);color:#fff">✓ 모두 통과</span>`
       :`<span class="vd part" style="background:rgba(255,255,255,.22);color:#fff">◐ 일부 재시</span>`)
     : !tried ? ""
@@ -1448,16 +1448,23 @@ function renderHome(){
       <span style="font-size:18px">🔢</span>
       <span style="flex:1;min-width:0"><b style="font-size:14px">홀수 번호만 풀기</b><span style="display:block;font-size:12px;color:var(--ink-3);margin-top:2px">${S.odd?"켜짐 · 통변형 밑줄, 올킬, 40개 이상 단어 시험은 1·3·5…번만":"꺼짐 · 통변형 밑줄·올킬·단어(40개 이상) 모두 풀어요"}</span></span>
       <span style="flex:none;width:46px;height:28px;border-radius:14px;background:${S.odd?"var(--accent)":"var(--line-2)"};position:relative;transition:background .2s"><i style="position:absolute;top:3px;left:${S.odd?21:3}px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s"></i></span></div>`;
-  if(C&&C.allInOne){ const LP=livePARTS();
+  if(C&&C.allInOne&&C.lvl&&livePARTS().every(p=>bestOf()[p.id])){ const LP=livePARTS(), sc=LP.reduce((n,p)=>n+bestOf()[p.id].done,0), tt=LP.reduce((n,p)=>n+bestOf()[p.id].total,0);
+    $("#part-count").textContent="응시 완료";
+    $("#part-list").innerHTML=`<div class="part-card" style="padding:18px 16px;cursor:default"><span class="ci" style="background:var(--ok);color:#fff;font-size:20px">✓</span>
+      <span style="flex:1"><span class="t" style="font-size:16px">${esc((GH&&GH[0]&&GH[0].t)||"레벨테스트")} · 응시 완료</span>
+        <span class="s">총점 <b class="num">${sc} / ${tt}</b> · 결과는 선생님께 전송됐어요. 반 배정은 선생님이 안내해 드려요.</span></span></div>
+      <div style="padding:4px 16px 12px">${LP.map(p=>`<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px"><span style="flex:1;color:var(--ink-2)">${esc(labelOf(p.id))}</span><span class="num" style="font-weight:800">${bestOf()[p.id].done}/${bestOf()[p.id].total}</span></div>`).join("")}</div>`;
+  } else if(C&&C.allInOne){ const LP=livePARTS();
     const tp=LP.reduce((n,p)=>n+itemsOfX(p.id,"all").reduce((t,i)=>t+pts(p.id,i),0),0);
     $("#part-count").textContent=LP.length+"개 영역 · 한 번에";
     $("#part-list").innerHTML=`<button class="part-card" data-allgo="1" style="padding:18px 16px">
       <span class="ci" style="background:var(--accent);color:#fff;font-size:20px">📝</span>
       <span style="flex:1"><span class="t" style="font-size:16px">${esc((GH&&GH[0]&&GH[0].t)||"전체")} 응시</span>
         <span class="s">${LP.map(p=>esc(labelOf(p.id).replace(/\s*\(.*\)\s*$/,""))).join(" → ")} · 이어서 한 번에 · <span class="num">${tp}개 채점</span></span>
+        ${C.lvl&&C.limitMin?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">⏱ 제한 시간 ${C.limitMin}분 · 시작하면 시간이 멈추지 않아요 (나갔다 와도 계속 흘러가요) · 시간이 끝나면 자동 제출</span>`:""}
         ${(S.dtr||{})[UNIT.id]?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--accent)">총점 ${S.dtr[UNIT.id].p100}점${S.dtr[UNIT.id].done?` · ${esc(S.dtr[UNIT.id].cls)} ${S.dtr[UNIT.id].rank}등 / ${S.dtr[UNIT.id].n}명`:""}</span>`:""}</span>${svg("chev","go")}</button>
       ${LP.some(p=>bestOf()[p.id])?`<div style="padding:4px 16px 12px">${LP.map(p=>{ const b=bestOf()[p.id]; return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px">
-        <span style="flex:1;min-width:0;color:var(--ink-2)">${esc(labelOf(p.id))}</span>${b?`<span class="num" style="font-weight:800">${b.done}/${b.total}</span>${vdPill(b.pct,p.id,b.done,b.total)}`:`<span style="color:var(--ink-3)">아직</span>`}</div>`; }).join("")}</div>`:""}
+        <span style="flex:1;min-width:0;color:var(--ink-2)">${esc(labelOf(p.id))}</span>${b?`<span class="num" style="font-weight:800">${b.done}/${b.total}</span>${C.lvl?"":vdPill(b.pct,p.id,b.done,b.total)}`:`<span style="color:var(--ink-3)">아직</span>`}</div>`; }).join("")}</div>`:""}
       ${reCardHTML()}`;
   } else
   $("#part-list").innerHTML=livePARTS().map(p=>{
@@ -1774,6 +1781,7 @@ function startQuiz(opts){
   Q.bd=list.map(()=>[]); Q.af={};
   Q.notes=list.map(()=>({why:"",voc:""}));
   $("#q-total").textContent=items.length;
+  if(Q.all&&C&&C.lvl&&C.limitMin&&UNIT&&!(S.lvT||{})[UNIT.id]){ (S.lvT ||= {})[UNIT.id]=Date.now(); save(); }
   clearInterval(Q.timer); Q.timer=setInterval(tick,1000); tick();
   renderQ(); go("quiz");
 }
@@ -1805,7 +1813,13 @@ function tqStart(){ tqStop(); if(!Q||Q.review) return; const p=Q.pl[Q.i], sec=ti
     if(f){ f.style.width=(left/L*100)+"%"; f.classList.toggle("hot",left<2500); } if(lt) lt.textContent=Math.ceil(left/1000)+"초";
     if(left<=0){ Q.tqt[i]=1; toast("⏰ 시간 초과",900); tqNext(i,350); } };
   draw(); Q.tqT=setInterval(draw,100); }
-function tick(){ if(!Q)return; const s=Math.floor((Date.now()-Q.t0)/1000);
+/* ⏱ 레벨테스트 제한 시간(C.limitMin분): 처음 시작한 시각부터 계속 흘러감(나갔다 와도 안 멈춤) · 끝나면 자동 제출 */
+const lvlDeadline = () => { if(!(C&&C.lvl&&C.limitMin&&UNIT)) return 0; const t0=((S.lvT||{})[UNIT.id])||0; return t0?t0+C.limitMin*60000:0; };
+function tick(){ if(!Q)return; const s=Math.floor((Date.now()-Q.t0)/1000), dl=Q.all&&!Q.review&&!Q.re&&!Q.detail?lvlDeadline():0;
+  if(dl){ const left=Math.max(0,Math.ceil((dl-Date.now())/1000)), el=$("#q-timer");
+    el.textContent="남은 "+String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0"); el.style.color=left<=180?"var(--no)":""; el.style.fontWeight=left<=180?"900":"";
+    if(left<=0&&!Q.judging){ clearInterval(Q.timer); toast("⏱ 제한 시간이 끝나서 자동으로 제출했어요",3000); finish(); }
+    return; }
   $("#q-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
 $("#quiz-prev").onclick=()=>{ if(Q && Q.i>0){ Q.i--; renderQ(); window.scrollTo(0,0); } };
 $("#quiz-exit").onclick=()=>{ if(confirm("나갈까요?\n푼 데까지 저장돼서, 다시 들어오면 이어서 풀 수 있어요.")){tqStop();rsSave();clearInterval(Q.timer);Q=null;renderHome();go("home");} };
@@ -1998,7 +2012,7 @@ function renderQ(){
       if(it.ul){ const u=esc(it.ul); if(t2.indexOf(u)>=0) t2=t2.replace(u, `<u>${u}</u>`); }
       bh+=it.psg
         ? `<div class="given" style="margin-top:12px;line-height:1.9">${t2}</div>`
-        : `${it.body.length>300?`<div class="scrollbox-lb"><span>지문</span><span>상자 안에서 스크롤</span></div>`:""}<div class="psg${it.body.length>300?" scrollbox":""}" style="margin-top:${it.body.length>300?0:12}px;line-height:1.95">${t2}</div>`;
+        : `${it.body.length>300?`<div class="scrollbox-lb"><span>지문</span><span>상자 안에서 스크롤</span></div>`:""}<div class="psg${it.body.length>300?" scrollbox":""}" style="margin-top:${it.body.length>300?0:12}px;line-height:1.95${/\n/.test(it.body)?";white-space:pre-line":""}">${t2}</div>`;
     }
     const on=i=>multiAns(it)?(Array.isArray(a)&&a.includes(i)):a===i;
     body=`${tag}<p class="q-stem">${esc(it.stem)}${multiAns(it)?` <b style="color:var(--accent)">(${it.ans.length}개 고르기)</b>`:""}</p>${it.src?`<p class="hint" style="margin-top:6px">${esc(it.src)}</p>`:""}${bh}
@@ -2847,7 +2861,7 @@ async function finish(){
   Q.detail=Q.items.map((it,i)=>(Q.oor||{})[i]?[]:grade(Q.pl[i],it,Q.ans[i],i));
   if(Q.cont && Q.first) Q.detail=Q.detail.map((ds,i)=>{ const f=Q.first[i]; if(!f||f.length!==ds.length) return ds;   // 이어서 풀기: 처음에 답을 쓴 칸은 처음 채점 그대로
     const tm=bkSkip(i); return ds.map((x,j)=>(tm||!isBlankMine(f[j].mine))?f[j]:x); });
-  Q.contOK=!Q.review && !Q.re && !Q.cont && blankInfo(Q.detail).n>0;
+  Q.contOK=!(C&&C.lvl) && !Q.review && !Q.re && !Q.cont && blankInfo(Q.detail).n>0;
   const nAi=await aiJudge().catch(()=>0);
   Q.detail.forEach(ds=>ds.forEach(x=>{ if(!x.gy) return; const c=(x.chk||[])[0];   // 재시 어법: 이유 판정 결과를 해설에
     x.ai=false; if(x.ok) return;
@@ -2856,7 +2870,7 @@ async function finish(){
   Q.items.forEach((it,i)=>{
     const mp=it._map, bad=[];
     Q.detail[i].forEach((x,j)=>{ if(!x.ok) bad.push(mp?mp[j]:j); });
-    if(!(Q.del||{})[i] && !(Q.oor||{})[i] && !(it.rows||[]).some(r=>r.add)) markWrong(Q.pl[i], it, bad);   // 풀다가 삭제한 문제·범위 아님은 다시 쌓지 않음
+    if(!(Q.del||{})[i] && !(Q.oor||{})[i] && !(it.rows||[]).some(r=>r.add)) if(!(C&&C.lvl)) markWrong(Q.pl[i], it, bad);   // 풀다가 삭제한 문제·범위 아님은 다시 쌓지 않음
   });
   save();
   showResult();
@@ -2870,7 +2884,17 @@ function tally(){
 function allSecs(){ return [...new Set(Q.pl)].map(p=>{ let t=0,c=0, idx=[];
     Q.detail.forEach((ds,i)=>{ if(Q.pl[i]!==p) return; idx.push(i); ds.forEach(x=>{t++; if(x.ok)c++;}); });
     const pct=t?Math.round(c/t*100):0; return {p,t,c,pct,idx,v:VERDICT(pct,p,c,t)}; }); }
-function allCardHTML(secs){ const L=allSecs(), stay=dtStayOf(L), fail=L.filter(x=>x.v.k!=="pass");
+/* 📋 레벨테스트(C.lvl): 점수만 — 판정·재시·석차·정답 공개 없음 (신규생 배치용) */
+function lvlCardHTML(secs){ const L=allSecs(), TT=L.reduce((n,x)=>n+x.t,0), TC=L.reduce((n,x)=>n+x.c,0);
+  return `<div style="font-size:15px;font-weight:800;letter-spacing:-.01em">${esc(((C&&C.groups&&C.groups[0])||{}).t||"레벨테스트")}</div>
+    <div style="margin-top:10px;padding:16px 12px;border-radius:16px;background:var(--surface-2)">
+      <div style="font-size:12.5px;font-weight:700;color:var(--ink-3)">총점</div>
+      <div class="num" style="font-size:46px;font-weight:900;line-height:1.1">${TC}<span style="font-size:20px;font-weight:800"> / ${TT}</span></div></div>
+    <div style="margin-top:12px;text-align:left">${L.map(x=>`<div style="display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)"><span style="flex:1;font-size:14px;font-weight:700">${esc(labelOf(x.p))}</span><span class="num" style="font-size:17px;font-weight:900">${x.c} / ${x.t}</span></div>`).join("")}</div>
+    <div style="margin-top:12px;padding:12px;border-radius:14px;background:var(--surface-2);font-size:13.5px;font-weight:700;line-height:1.6">수고했어요! 👏 결과는 선생님께 전송됐어요.<br><span style="font-weight:600;color:var(--ink-3)">선생님이 결과를 보고 반 배정을 안내해 드려요.</span></div>
+    <div class="score-sub num" style="margin-top:10px">${Math.floor(secs/60)}분 ${secs%60}초</div>
+    <div id="send-state" style="margin-top:12px;font-size:12.5px"></div>`; }
+function allCardHTML(secs){ if(C&&C.lvl) return lvlCardHTML(secs); const L=allSecs(), stay=dtStayOf(L), fail=L.filter(x=>x.v.k!=="pass");
   const TT=L.reduce((n,x)=>n+x.t,0), TC=L.reduce((n,x)=>n+x.c,0), P100=TT?Math.round(TC/TT*100):0;
   return `<div style="font-size:15px;font-weight:800;letter-spacing:-.01em">${esc(((C&&C.groups&&C.groups[0])||{}).t||"전체")}</div>
     <div style="margin-top:10px;padding:14px 12px;border-radius:16px;background:var(--surface-2)">
@@ -2912,7 +2936,7 @@ function showResult(){
     <div class="gain">⚡ +${10+c*2} XP</div>
     <div id="send-state" style="margin-top:12px;font-size:12.5px"></div>`;
   if(Q.all) $("#score-card").innerHTML=allCardHTML(secs);
-  if(Q.all && C && C.allInOne && !Q.stayShown){ Q.stayShown=1; const L0=allSecs(), uid=UNIT.id;
+  if(Q.all && C && C.allInOne && !C.lvl && !Q.stayShown){ Q.stayShown=1; const L0=allSecs(), uid=UNIT.id;
     (async()=>{ const h=await dtHist(), R=dtStayRule(dtMap(L0), h&&h.a, h&&h.a2, h&&h.no), why=R.why;
       const card=document.getElementById("score-card");
       if(R.up3&&card){ const hm=document.getElementById("dt-home"); if(hm) hm.remove(); }
@@ -2930,6 +2954,7 @@ function showResult(){
       <button data-bkno style="display:block;width:100%;margin-top:6px;padding:10px;font-size:13px;font-weight:700;color:var(--ink-3)">몰라서 비웠어요 · 정답 보기</button></div>`); }
   else if(Q.cont) $("#score-card").insertAdjacentHTML("beforeend",`<div style="margin-top:10px;font-size:12.5px;font-weight:700;color:var(--ink-3)">이어서 푼 점수예요 · 선생님께 이 점수로 바뀌어 전송돼요</div>`);
 
+  { const rl=document.getElementById("review-list"); if(rl&&rl.parentElement) rl.parentElement.hidden=!!(C&&C.lvl); }   // 레벨테스트는 정답 공개 안 함
   const dtgAll = Q.re && Q.part==="dtg" ? Q.items.map((it,i)=>(it.rows||[]).map((r,j)=>{ const x=(Q.detail[i]||[])[j]||{};
       return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
         <div style="font-size:12.5px;font-weight:800;margin-bottom:3px"><span style="color:${x.ok?"var(--ok)":"var(--no)"}">${x.ok?"✓":"✗"}</span> ${r.n}${r.add?` <span class="vd part" style="font-size:10.5px">+추가</span>`:""} · 정답 <b>${r.ans}</b>${r.ans==="X"?` · ${esc(r.wrong)} → <b>${esc(r.fix.slice(0,3).join(" / "))}</b>`:""}</div>
@@ -2994,7 +3019,8 @@ function showResult(){
   if(Q.all && C && C.allInOne){ const nf=allSecs().filter(x=>x.v.k!=="pass"), wa=wrongTotal();
     $("#result-retry").dataset.dt = nf.length ? "re" : "wo";
     $("#result-retry").hidden = !nf.length && !wa;
-    $("#result-retry").textContent = nf.length ? `🔁 재시 보러 가기 (${nf.length}개 영역)` : `틀린 것만 다시 · ${wa}개 (오답노트)`; }
+    $("#result-retry").textContent = nf.length ? `🔁 재시 보러 가기 (${nf.length}개 영역)` : `틀린 것만 다시 · ${wa}개 (오답노트)`;
+    if(C.lvl) $("#result-retry").hidden=true; }
   else delete $("#result-retry").dataset.dt;
   if(!Q.re && !Q.review && !Q.all && P[part] && V.k!=="pass" && UNIT)
     $("#score-card").insertAdjacentHTML("beforeend",`<button class="btn-sm" data-rego="${esc(part)}" data-reu="${esc(UNIT.id)}" style="display:block;width:100%;margin-top:12px;padding:13px">🔁 재시 보기 · 파트 전체 (${reAll(part)?"다 맞아야":VD_PASS+"점"} 통과)</button>`);
@@ -3036,7 +3062,7 @@ function showResult(){
 }
 /* 📝 데일리테스트 총점 반 석차 — 서버(api/mine?dtrank)가 반마다 '처음 본 날' 기록으로 계산 */
 const dtRankTxt=r=>!r?"":!r.done?"모든 영역을 다 봐야 반 석차가 나와요":`🏆 ${esc(r.cls)} <span class="num">${r.rank}등</span> / ${r.n}명 · 반 평균 ${r.avg100!=null?r.avg100:r.avg}점`;
-async function dtRankLoad(wait){ const el=()=>document.getElementById("dt-rank"); if(!UNIT||!S.name) return;
+async function dtRankLoad(wait){ const el=()=>document.getElementById("dt-rank"); if(!UNIT||!S.name||(C&&C.lvl)) return;
   const cache=(S.dtr||{})[UNIT.id]; if(cache&&el()) el().innerHTML=dtRankTxt(cache);
   if(qGet().length){ if(el()) el().innerHTML=cache?dtRankTxt(cache):"인터넷이 연결되면 반 석차가 보여요"; return; }
   try{ const r=await (await fetch(`api/mine?dtrank=1&unit=${encodeURIComponent(UNIT.id)}&student=${encodeURIComponent(S.name)}`,{cache:"no-store"})).json();
@@ -3554,10 +3580,10 @@ $("#books-grade").onclick=()=>{ renderGrades(); go("grade"); };
 const isDT = b => /데일리\s*테스트/.test(b.subject||"");
 function qpkGroups(){ const nm=(S.cls&&S.cls.name)||""; if(!nm) return null;
   const us=rangeOf(nm); if(!us.length) return null;
-  const dt=us.filter(u=>isDT(u.book)), other=us.filter(u=>!isDT(u.book));
+  const lv=us.filter(u=>u.lvl), dt=us.filter(u=>isDT(u.book)&&!u.lvl), other=us.filter(u=>!isDT(u.book)&&!u.lvl);
   if(!dt.length || !other.length) return null;
   dt.sort((a,b)=>String(b.id).localeCompare(String(a.id),"en",{numeric:true}));
-  return {dt, other}; }
+  return {dt, other, lv}; }
 let QPM="";
 function renderQpick(mode){
   const g=qpkGroups(); if(!g) return false; QPM=mode||"";
@@ -3585,6 +3611,9 @@ function renderQpick(mode){
   $("#qpick-body").innerHTML = big("vb","📖",`${esc(vb)} 암기`,`단어 외우기 · 셀프 테스트 · <span class="num">${g.other.length}개</span>`,"cat-1")
     + big("dt","📝","데일리테스트 응시",`최신 ${esc(g.dt[0].no)} · <span class="num">${g.dt.length}회차</span>`,"cat-3")
     + big("re","🔁","데일리테스트 재시",`영역별로 다시 · 전부 맞혀야 통과`,"cat-2")
+    + g.lv.map(u=>`<button class="opt" data-qu="${esc(u.id)}" style="padding:20px 16px;margin-bottom:10px">
+      <span class="ci" style="background:var(--cat-1-s);color:var(--cat-1);font-size:22px">🆕</span>
+      <span style="flex:1"><span class="t" style="font-size:17px">신규생 레벨테스트</span><span class="s">⏱ ${u.lvMin||15}분 · ${u.total}문항 · 한 번만 응시해요</span></span><span style="font-size:22px;color:var(--ink-3)">›</span></button>`).join("")
     + list
     + `<p style="font-size:12.5px;color:var(--ink-3);margin:14px 4px 0;line-height:1.6">다른 교재는 <button id="qpick-all" style="color:var(--accent);font-weight:700">📚 시험범위 전체 보기</button></p>`;
   return true; }
@@ -3605,8 +3634,11 @@ function renderQpkSlot(){ const el=$("#qpk-slot"); if(!el) return; const g=qpkGr
   el.innerHTML=`<div style="display:flex;gap:8px">
     <button class="btn-sm" data-qopen="vb" style="flex:1;padding:12px 8px;font-weight:700">📖 ${esc([...new Set(g.other.map(u=>u.book))].map(b=>(b.publisher&&!/헤이즐/.test(b.publisher))?b.publisher:b.subject).join(" · "))} 암기</button>
     <button class="btn-sm" data-qopen="dt" style="flex:1;padding:12px 8px;font-weight:700">📝 데일리테스트 응시</button>
-    <button class="btn-sm" data-qopen="re" style="flex:1;padding:12px 8px;font-weight:700">🔁 재시</button></div>`; }
-$("#qpk-slot").addEventListener("click",e=>{ const b=e.target.closest("[data-qopen]"); if(b) openQpick(b.dataset.qopen); });
+    <button class="btn-sm" data-qopen="re" style="flex:1;padding:12px 8px;font-weight:700">🔁 재시</button></div>
+    ${g.lv.map(u=>`<button class="btn-sm" data-qlv="${esc(u.id)}" style="display:block;width:100%;margin-top:8px;padding:12px 8px;font-weight:700">🆕 신규생 레벨테스트 보기 · ${u.lvMin||15}분</button>`).join("")}`; }
+$("#qpk-slot").addEventListener("click",async e=>{ const b=e.target.closest("[data-qopen]"); if(b) openQpick(b.dataset.qopen);
+  const l=e.target.closest("[data-qlv]"); if(l){ const u=allUnits(true).find(x=>x.id===l.dataset.qlv); if(!u) return; toast("불러오는 중…");
+    try{ await loadUnit(u); save(); sel={part:null,scope:curScope()}; renderHome(); renderMy(); go("home"); window.scrollTo(0,0); }catch(err){ toast(err.message); } } });
 const qpkFirst=()=>{ try{ if(sessionStorage.getItem("nf.qpk")) return false; sessionStorage.setItem("nf.qpk","1"); }catch(e){} return !!qpkGroups(); };
 $("#home-book").onclick=()=>{ if(S.rsch==="*") S.rsch=""; renderBooks(); go("books"); };
 

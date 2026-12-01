@@ -845,6 +845,57 @@ function dtStreakOf(D, day){ const A=(D.dts||[]); if(!A.length||!day) return nul
   if(prev&&nf(b).length&&nf(a).length) why.push({t:"단어 외 영역 2회 연속 통재시", s:`${prev.no} ${nf(a).map(p=>DT_PN[p]||p).join("·")} → ${cur.no} ${nf(b).map(p=>DT_PN[p]||p).join("·")}`, big:1});
   const home=b.wmean==="part"&&!up3, warn2=home&&a.wmean==="part";
   return why.length||home ? {why, home, warn2, prev, cur} : null; }
+/* 📋 레벨테스트(unit lvl) 상세 리포트 — 영역별 강점·약점 · 틀린 문항 · 지난 응시자(종이 레벨테스트 + 온라인) 중 위치 */
+let LVHEAD="";
+function lvlHTML(D, U, DI){ LVHEAD=""; if(!U||!U.lvl) return "";
+  const P=["vbb","gbb","choice"], ITS=[]; P.forEach(p=>(U[p]||[]).forEach(it=>ITS.push({...it,p})));
+  const okOf={}; DI.forEach(x=>{ okOf[x.part+"|"+x.no]=String(x.ok)==="1"||x.ok===true; });
+  const R=ITS.map(it=>({...it, ok:!!okOf[it.p+"|"+it.no], seen:(it.p+"|"+it.no) in okOf}));
+  if(!R.some(x=>x.seen)) return "";
+  const N=R.length, me=R.filter(x=>x.ok).length;
+  const norm=(U.norm||[]).map(b=>[...b].map(Number)), others=(D.lvl||[]).filter(x=>!x.me).map(x=>x.s);
+  const all=norm.map(b=>b.reduce((a,v)=>a+v,0)).concat(others), pool=all.concat([me]);
+  const rank=1+pool.filter(s=>s>me).length, n=pool.length, avg=pool.length?Math.round(pool.reduce((a,v)=>a+v,0)/pool.length*10)/10:null;
+  const top=Math.max(1,Math.round(rank/n*100));
+  const band=(U.bands||[]).find(b=>me>=b[0])||null;
+  const AREAS=[["vbb","어휘"],["gbb","어법"],["choice","독해"]].map(([p,nm])=>{ const its=R.filter(x=>x.p===p), idx=R.map((x,i)=>x.p===p?i:-1).filter(i=>i>=0);
+    const c=its.filter(x=>x.ok).length, pct=its.length?Math.round(c/its.length*100):0;
+    const pa=norm.length?Math.round(norm.reduce((a,b)=>a+idx.reduce((s,i)=>s+(b[i]||0),0),0)/norm.length/idx.length*100):null;
+    return {nm, c, t:its.length, pct, pa, d:pa==null?null:pct-pa}; });
+  const strong=AREAS.filter(a=>a.pct>=83||(a.d!=null&&a.d>=15)), weak=AREAS.filter(a=>!strong.includes(a)&&(a.pct<=33||(a.d!=null&&a.d<=-15)));
+  const hardOK=R.filter(x=>x.ok&&x.pr!=null&&x.pr<=0.35), easyNo=R.filter(x=>!x.ok&&x.pr!=null&&x.pr>=0.6);
+  const H=Array.from({length:N+1},(_,s)=>pool.filter(v=>v===s).length), hm=Math.max(1,...H);
+  { const nm=kname(D.student), lo=AREAS.slice().sort((a,b)=>(a.d??a.pct)-(b.d??b.pct))[0], hi=strong[0];
+    LVHEAD=`${nm}가 레벨테스트 ${N}문항 중 ${me}개를 맞혔어요!${n>1?` 응시자 ${n}명 중 ${rank}등(상위 ${top}%) 🏆`:" 👏"} `+(weak.length?`${weak.map(a=>a.nm).join("·")}만 보강하면 한 단계 올라가요!`:hi?`${hi.nm} 실력이 특히 돋보여요 💪`:lo&&lo.pct<100?`${lo.nm}${josa(lo.nm,"을","를")} 조금 더 다지면 더 높이 갈 수 있어요!`:"정말 탄탄해요 🌟"); }
+  const bar=(v,c)=>`<div style="flex:1;height:8px;border-radius:5px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${v}%;background:${c}"></i></div>`;
+  return `<h2 class="s">📋 레벨테스트 결과 · 상세 분석</h2>
+  <div class="card" style="padding:18px">
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><div style="font-size:12.5px;color:var(--ink-3);font-weight:700">총점</div>
+        <div style="font-size:40px;font-weight:900;line-height:1.1">${me}<span style="font-size:18px;color:var(--ink-3)"> / ${N}</span></div>
+        <div style="font-size:13px;color:var(--ink-2);margin-top:2px">100점 환산 ${Math.round(me/N*100)}점</div></div>
+      ${band?`<div style="flex:1;min-width:150px;padding:12px 14px;border-radius:14px;background:var(--pri);color:#fff"><div style="font-size:12px;font-weight:700;opacity:.9">레벨 판정</div><div style="font-size:22px;font-weight:900">${esc(band[1])}</div><div style="font-size:12px;opacity:.95;line-height:1.5">${esc(band[2])}</div></div>`:""}
+    </div>
+    ${n>1?`<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--surface-2)">
+      <div style="font-size:14.5px;font-weight:800">🏆 지금까지 응시한 ${n}명 중 <span style="color:var(--pri)">${rank}등</span> · 상위 ${top}% · 평균 ${avg}점</div>
+      <div style="font-size:12px;color:var(--ink-3);margin-top:2px">${esc(U.normNote||"")}${others.length?` + 온라인 응시 ${others.length}명`:""}</div>
+      <div style="display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:10px">${H.map((h,s)=>`<div title="${s}점 ${h}명" style="flex:1;height:${Math.max(3,h/hm*64)}px;border-radius:3px 3px 0 0;background:${s===me?"var(--pri)":"var(--line)"}"></div>`).join("")}</div>
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);margin-top:3px"><span>0점</span><span>▲ 보라색 = ${esc(D.student)} (${me}점)</span><span>${N}점</span></div></div>`:""}
+    <div style="margin-top:16px;font-size:13.5px;font-weight:800">영역별 결과 <span style="font-weight:600;color:var(--ink-3);font-size:12px">(회색 숫자 = 지난 응시자 평균)</span></div>
+    ${AREAS.map(a=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><b style="width:40px;font-size:13.5px">${a.nm}</b>${bar(a.pct,a.d!=null&&a.d<0?"var(--no)":"var(--ok)")}<span style="flex:none;text-align:right;font-size:12.5px;white-space:nowrap"><b>${a.c}/${a.t}</b> (${a.pct}%) <span style="color:var(--ink-3)">${a.pa!=null?`평균 ${a.pa}%`:""}</span></span></div>`).join("")}
+    <div style="margin-top:14px;font-size:13.5px;line-height:1.75">
+      ${strong.length?`💪 <b>강점</b> — ${strong.map(a=>`${a.nm}(${a.pct}%${a.d!=null?`, 평균보다 ${a.d>=0?"+":""}${a.d}점`:""})`).join(", ")}<br>`:""}
+      ${weak.length?`⚠️ <b>보강할 영역</b> — ${weak.map(a=>`${a.nm}(${a.pct}%${a.d!=null?`, 평균보다 ${a.d}점`:""})`).join(", ")}<br>`:""}
+      ${hardOK.length?`🌟 다른 학생들이 많이 틀린 문항(정답률 35% 이하)을 ${hardOK.length}개 맞혔어요 — ${hardOK.map(x=>`${x.no}번 ${esc(x.k)}`).join(", ")}<br>`:""}
+      ${easyNo.length?`🔎 대부분 맞힌 문항(정답률 60% 이상) 중 놓친 것 — ${easyNo.map(x=>`${x.no}번 ${esc(x.k)}`).join(", ")}`:""}
+    </div>
+    <div style="margin-top:14px;font-size:13.5px;font-weight:800">문항별 결과</div>
+    <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px">
+      <tr style="color:var(--ink-3);text-align:left"><th style="padding:5px 4px">번호</th><th>영역 · 유형</th><th>난이도</th><th style="text-align:right">응시자 정답률</th><th style="text-align:center">결과</th></tr>
+      ${R.map(x=>`<tr style="border-top:1px solid var(--line);${x.ok?"":"background:var(--no-soft)"}"><td style="padding:6px 4px;font-weight:800">${x.no}</td><td>${esc(x.area||"")} · ${esc(x.k||"")}</td><td>${esc(x.lv||"")}</td><td style="text-align:right">${x.pr!=null?Math.round(x.pr*100)+"%":"—"}</td><td style="text-align:center;font-weight:900;color:${x.ok?"var(--ok)":"var(--no)"}">${x.ok?"O":"X"}</td></tr>`).join("")}
+    </table>
+    <div style="font-size:11.5px;color:var(--ink-3);margin-top:8px">틀린 문항 ${R.filter(x=>!x.ok).length}개 · 정답과 해설은 다른 신규생도 같은 시험을 보기 때문에 리포트에 싣지 않아요. 상담 때 선생님이 같이 짚어 드려요.</div>
+  </div>`; }
 function dtAlertHTML(D, day){ const k=dtStreakOf(D, day); if(!k) return "";
   const big=k.why.some(w=>w.big);
   const stay=k.why.length?`<div style="margin:14px 0;padding:${big?"20px 18px":"16px 18px"};border-radius:18px;background:#dc2626;color:#fff;box-shadow:0 8px 24px rgba(220,38,38,.3);${big?"border:3px solid #7f1d1d":""}">
@@ -948,6 +999,7 @@ async function render(D){
   const SI=segIndex(uf?CONT[uf]:null);
   const DI=DAYI[ck].filter(x=>bestIds.has(String(x.id)));
   const AR=analyzeAreas(DI,SI);
+  const LV=lvlHTML(D, uf?CONT[uf]:null, DI);
   const sA=AR.filter(a=>a.lv==="strong"), wA=AR.filter(a=>a.lv==="weak");
   let fixA=wA.slice();
   if(!fixA.length&&AR.length>1){ const lo=AR.slice().sort((a,b)=>a.pct-b.pct)[0]; if(lo.pct<90&&!sA.includes(lo)) fixA=[lo]; }
@@ -1036,7 +1088,7 @@ async function render(D){
   /* ── 학부모용: 선생님 한마디 · 저장된 코멘트 · 다음 할 일 ── */
   const TEACH=!!D.teacher;
   const NOTE=(D.notes||[]).find(n=>n.day===day&&n.kind==="day");
-  const autoHead=warmHead({name:D.student, day, score:tests.length?score:null, dt:delta, rank:RK&&RK.rank, n:RK&&RK.n, hb:HB,
+  const autoHead=LVHEAD||warmHead({name:D.student, day, score:tests.length?score:null, dt:delta, rank:RK&&RK.rank, n:RK&&RK.n, hb:HB,
     strong:sA&&sA[0]?sA[0].a:null, weak:fixA&&fixA[0]?fixA[0].a+(topSub?`(${topSub})`:""):null, att:(attOf(D,day)||{}).status||""});
   const RET=RA.filter(x=>isRe(x)&&dkey(x.created_at)>=day);
   $("#app").innerHTML=`
@@ -1056,6 +1108,8 @@ async function render(D){
   ${headHTML(NOTE&&NOTE.headline||autoHead, TEACH, !!(NOTE&&NOTE.headline))}
 
   ${dtAlertHTML(D, day)}
+
+  ${LV}
 
   <div class="hero">
     <div class="hero-in">
