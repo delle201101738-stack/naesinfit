@@ -3613,7 +3613,7 @@ function renderQpick(mode){
     + big("re","🔁","데일리테스트 재시",`영역별로 다시 · 전부 맞혀야 통과`,"cat-2")
     + g.lv.map(u=>`<button class="opt" data-qu="${esc(u.id)}" style="padding:20px 16px;margin-bottom:10px">
       <span class="ci" style="background:var(--cat-1-s);color:var(--cat-1);font-size:22px">🆕</span>
-      <span style="flex:1"><span class="t" style="font-size:17px">신규생 레벨테스트</span><span class="s">⏱ ${u.lvMin||15}분 · ${u.total}문항 · 한 번만 응시해요</span></span><span style="font-size:22px;color:var(--ink-3)">›</span></button>`).join("")
+      <span style="flex:1"><span class="t" style="font-size:17px">신규 레벨테스트</span><span class="s">⏱ ${u.lvMin||15}분 · ${u.total}문항 · 한 번만 응시해요</span></span><span style="font-size:22px;color:var(--ink-3)">›</span></button>`).join("")
     + list
     + `<p style="font-size:12.5px;color:var(--ink-3);margin:14px 4px 0;line-height:1.6">다른 교재는 <button id="qpick-all" style="color:var(--accent);font-weight:700">📚 시험범위 전체 보기</button></p>`;
   return true; }
@@ -3635,7 +3635,7 @@ function renderQpkSlot(){ const el=$("#qpk-slot"); if(!el) return; const g=qpkGr
     <button class="btn-sm" data-qopen="vb" style="flex:1;padding:12px 8px;font-weight:700">📖 ${esc([...new Set(g.other.map(u=>u.book))].map(b=>(b.publisher&&!/헤이즐/.test(b.publisher))?b.publisher:b.subject).join(" · "))} 암기</button>
     <button class="btn-sm" data-qopen="dt" style="flex:1;padding:12px 8px;font-weight:700">📝 데일리테스트 응시</button>
     <button class="btn-sm" data-qopen="re" style="flex:1;padding:12px 8px;font-weight:700">🔁 재시</button></div>
-    ${g.lv.map(u=>`<button class="btn-sm" data-qlv="${esc(u.id)}" style="display:block;width:100%;margin-top:8px;padding:12px 8px;font-weight:700">🆕 신규생 레벨테스트 보기 · ${u.lvMin||15}분</button>`).join("")}`; }
+    ${g.lv.map(u=>`<button class="btn-sm" data-qlv="${esc(u.id)}" style="display:block;width:100%;margin-top:8px;padding:12px 8px;font-weight:700">🆕 신규 레벨테스트 보기 · ${u.lvMin||15}분</button>`).join("")}`; }
 $("#qpk-slot").addEventListener("click",async e=>{ const b=e.target.closest("[data-qopen]"); if(b) openQpick(b.dataset.qopen);
   const l=e.target.closest("[data-qlv]"); if(l){ const u=allUnits(true).find(x=>x.id===l.dataset.qlv); if(!u) return; toast("불러오는 중…");
     try{ await loadUnit(u); save(); sel={part:null,scope:curScope()}; renderHome(); renderMy(); go("home"); window.scrollTo(0,0); }catch(err){ toast(err.message); } } });

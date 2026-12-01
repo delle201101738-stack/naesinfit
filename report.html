@@ -846,8 +846,8 @@ function dtStreakOf(D, day){ const A=(D.dts||[]); if(!A.length||!day) return nul
   const home=b.wmean==="part"&&!up3, warn2=home&&a.wmean==="part";
   return why.length||home ? {why, home, warn2, prev, cur} : null; }
 /* 📋 레벨테스트(unit lvl) 상세 리포트 — 영역별 강점·약점 · 틀린 문항 · 지난 응시자(종이 레벨테스트 + 온라인) 중 위치 */
-let LVHEAD="";
-function lvlHTML(D, U, DI){ LVHEAD=""; if(!U||!U.lvl) return "";
+let LVHEAD="", LVCMT="";
+function lvlHTML(D, U, DI){ LVHEAD=""; LVCMT=""; if(!U||!U.lvl) return "";
   const P=["vbb","gbb","choice"], ITS=[]; P.forEach(p=>(U[p]||[]).forEach(it=>ITS.push({...it,p})));
   const okOf={}; DI.forEach(x=>{ okOf[x.part+"|"+x.no]=String(x.ok)==="1"||x.ok===true; });
   const R=ITS.map(it=>({...it, ok:!!okOf[it.p+"|"+it.no], seen:(it.p+"|"+it.no) in okOf}));
@@ -866,9 +866,14 @@ function lvlHTML(D, U, DI){ LVHEAD=""; if(!U||!U.lvl) return "";
   const hardOK=R.filter(x=>x.ok&&x.pr!=null&&x.pr<=0.35), easyNo=R.filter(x=>!x.ok&&x.pr!=null&&x.pr>=0.6);
   const H=Array.from({length:N+1},(_,s)=>pool.filter(v=>v===s).length), hm=Math.max(1,...H);
   { const nm=kname(D.student), lo=AREAS.slice().sort((a,b)=>(a.d??a.pct)-(b.d??b.pct))[0], hi=strong[0];
-    LVHEAD=`${nm}가 레벨테스트 ${N}문항 중 ${me}개를 맞혔어요!${n>1?` 응시자 ${n}명 중 ${rank}등(상위 ${top}%) 🏆`:" 👏"} `+(weak.length?`${weak.map(a=>a.nm).join("·")}만 보강하면 한 단계 올라가요!`:hi?`${hi.nm} 실력이 특히 돋보여요 💪`:lo&&lo.pct<100?`${lo.nm}${josa(lo.nm,"을","를")} 조금 더 다지면 더 높이 갈 수 있어요!`:"정말 탄탄해요 🌟"); }
+    LVHEAD=`${nm}가 신규 레벨테스트 ${N}문항 중 ${me}개를 맞혔어요!${n>1?` 응시자 ${n}명 중 ${rank}등(상위 ${top}%) 🏆`:" 👏"} `+(weak.length?`${weak.map(a=>a.nm).join("·")}만 보강하면 한 단계 올라가요!`:hi?`${hi.nm} 실력이 특히 돋보여요 💪`:lo&&lo.pct<100?`${lo.nm}${josa(lo.nm,"을","를")} 조금 더 다지면 더 높이 갈 수 있어요!`:"정말 탄탄해요 🌟"); }
+  LVCMT=[`📋 <b>${esc(D.student)} 신규 레벨테스트 결과</b> — ${N}문항 중 <b>${me}개</b>(100점 환산 ${Math.round(me/N*100)}점)${band?`, 레벨 판정 <b>${esc(band[1])}</b>`:""}이에요.${n>1?` 지금까지 응시한 ${n}명 중 <b>${rank}등</b>(상위 ${top}%)이고, 평균은 ${avg}점이에요.`:""}`,
+    strong.length?`💪 <b>강점</b> — ${strong.map(a=>`${a.nm} ${a.pct}%`).join(", ")}. ${strong.map(a=>a.d!=null?`${a.nm}은 지난 응시자 평균보다 ${a.d}점 높아요.`:"").join(" ")}`:"",
+    weak.length?`⚠️ <b>보강할 영역</b> — ${weak.map(a=>`${a.nm} ${a.pct}%`).join(", ")}. 수업에서 이 영역부터 기초를 다질게요.`:"",
+    hardOK.length?`🌟 다른 학생들이 많이 틀린 문항을 ${hardOK.length}개 맞혔어요 (${hardOK.map(x=>esc(x.k)).join(", ")}). 가능성이 보여요!`:"",
+    `틀린 문항은 위 표에 정리했어요. 상담 때 반 배정과 앞으로의 학습 계획을 함께 안내해 드릴게요.`].filter(Boolean).join("<br><br>");
   const bar=(v,c)=>`<div style="flex:1;height:8px;border-radius:5px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${v}%;background:${c}"></i></div>`;
-  return `<h2 class="s">📋 레벨테스트 결과 · 상세 분석</h2>
+  return `<h2 class="s">📋 신규 레벨테스트 결과 · 상세 분석</h2>
   <div class="card" style="padding:18px">
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:150px"><div style="font-size:12.5px;color:var(--ink-3);font-weight:700">총점</div>
@@ -1111,7 +1116,7 @@ async function render(D){
 
   ${LV}
 
-  <div class="hero">
+  <div class="hero"${LV?' style="display:none"':""}>
     <div class="hero-in">
       <div class="duo">
         <div class="grade"><i>📚 숙제</i><b>${HB&&HB.chk?`${fmtNR(HB.td)}<small>/${HB.chk}</small>`:"—"}</b><span>${HB&&HB.pct!=null?`완료 ${HB.pct}%`:HB&&HB.tot?"검사 전":"숙제 없음"}</span></div>
@@ -1135,7 +1140,7 @@ async function render(D){
 
   ${HB?HB.html:""}
 
-  ${tests.length?`<h2 class="s">📋 ${TD} 본 시험 · 반평균 비교</h2>
+  ${tests.length&&!LV?`<h2 class="s">📋 ${TD} 본 시험 · 반평균 비교</h2>
   <div class="card cmpb">
     <div class="lg"><span class="me">${esc(D.student)}</span><span class="cl">반평균</span></div>
     ${CMP?`<div class="sum">${TD} 시험 합계 — <b>${esc(D.student)} ${CMP.me}%</b> · 반평균 ${CMP.cl}% <span class="dt ${CMP.me>=CMP.cl?"up":"down"}">${CMP.me>=CMP.cl?"▲ ":"▼ "}${Math.abs(CMP.me-CMP.cl)}점</span></div>`:""}
@@ -1152,11 +1157,11 @@ async function render(D){
 
   ${todoHTML(D,day,HB)}
 
-  ${noteHTML("day", day, NOTE, cmt.join("<br><br>"), TEACH)}
+  ${noteHTML("day", day, NOTE, LV?LVCMT:cmt.join("<br><br>"), TEACH)}
 
-  ${cumHTML(CUM, day, D.student)}
+  ${LV?"":cumHTML(CUM, day, D.student)}
 
-  <details class="more"><summary>🔍 자세히 보기 — 영역별 분석 · 틀린 문항 · 과별 추이</summary>
+  <details class="more"${LV?' style="display:none"':""}><summary>🔍 자세히 보기 — 영역별 분석 · 틀린 문항 · 과별 추이</summary>
   ${AR.length?`<h2 class="s">🔍 영역별 분석 — 어휘 · 어법 · 독해</h2>
   <div class="areas">${AR.map(a=>`
     <div class="area ${a.lv}">
