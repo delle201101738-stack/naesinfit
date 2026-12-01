@@ -195,7 +195,7 @@ h2.s{margin:26px 0 11px;font-size:15px;font-weight:800;letter-spacing:-.01em;dis
 .vdt{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 7px}.vdt.pass{background:var(--ok-soft);color:var(--ok)}.vdt.part{background:var(--warn-soft);color:var(--warn)}.vdt.full{background:var(--no-soft);color:var(--no)}
 .head1{margin-top:12px;background:var(--surface);border-radius:16px;box-shadow:var(--sh);padding:14px 16px;border-left:5px solid var(--pri)}
 .head1 span{display:block;font-size:11.5px;font-weight:800;color:var(--pri)} .head1 span small{font-weight:600;color:var(--ink-3)}
-.head1 b{display:block;margin-top:4px;font-size:16.5px;font-weight:800;line-height:1.5;letter-spacing:-.01em;outline:none}
+.head1 b{display:block;margin-top:6px;font-size:18px;font-weight:800;line-height:1.55;letter-spacing:-.01em;outline:none}
 .head1 b[contenteditable]{border-bottom:1.5px dashed var(--line)}
 .vsel{display:flex;background:var(--surface);border-radius:11px;box-shadow:var(--sh);padding:3px;gap:2px}
 .vsel button{padding:7px 11px;border-radius:9px;border:0;background:none;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink-3);cursor:pointer}
@@ -661,7 +661,7 @@ function renderHwOnly(D, HW, day, allDays){
   const H=hwBlock(HW,day,TD)||{html:"",cmt:""};
   const NOTE=(D.notes||[]).find(n=>n.day===day&&n.kind==="day");
   const A1=attOf(D,day);
-  const autoHead=(A1&&A1.status!=="on"&&ATT[A1.status]?ATT[A1.status][1]+(A1.memo?` (${A1.memo})`:"")+" · ":"")+(H.chk?(H.miss.length?`숙제 ${H.miss.length}개 마무리 필요`:"숙제 모두 완료 👏"):HW.some(h=>h.day===day)?"숙제 검사 전이에요":"이날은 숙제가 없어요");
+  const autoHead=HW.some(h=>h.day===day)||A1?warmHead({name:D.student, day, score:null, dt:null, hb:H, att:(A1||{}).status||""}):"이날은 숙제가 없어요";
   const autoNote=`${attLine(D,day,TD)?attLine(D,day,TD)+"<br><br>":""}${H.cmt||""}${CDo.dh!=null?`<br><br>📈 지난 학습일(${CDo.ph.d.slice(5).replace("-",".")})보다 숙제 완료율 ${arrow(CDo.dh,"점")}.`:""}<br><br>${TD}은 앱 시험 기록이 없어요.`;
   $("#app").innerHTML=`
   <div class="act">${viewSel("day")}${days.length>1?daySel(D,days,day,"flex:1;min-width:0"):""}
@@ -706,6 +706,30 @@ function attLine(D,day,TD){ const a=attOf(D,day); if(!a||a.status==="on") return
 function examChip(D,day){ const ex=(D.klass||[]).find(k=>k.exam_date&&k.exam_date>=day); if(!ex) return "";
   const n=Math.round((new Date(ex.exam_date+"T00:00:00")-new Date(day+"T00:00:00"))/864e5);
   return `<div class="chip"><i>🗓 ${esc(ex.exam_name||"내신 시험")}</i><b>D-${n}</b></div>`; }
+/* 👩‍🏫 선생님 한마디 — 임팩트 있고 다정하게 (선생님 요청 2026-12-01). 첫 문장 = 오늘의 하이라이트, 둘째 = 다음 한 걸음 */
+function kname(s){ const h=String(s||"").replace(/[^가-힣]/g,""); const g=h.length>=3?h.slice(-2):h; if(!g) return String(s||"");
+  const c=g.charCodeAt(g.length-1)-0xAC00; return g+(c>=0&&c%28?"이":""); }
+function warmHead(o){
+  const nm=kname(o.name), pick=a=>a[Math.abs([...String(o.day||"")].reduce((h,c)=>h*31+c.charCodeAt(0),7))%a.length];
+  const late=o.att&&(o.att==="late"||o.att==="early"), abs=o.att==="absent";
+  const nmG=nm+"가", S=o.strong?o.strong+josa(o.strong,"은","는"):"";
+  let a="";
+  if(abs) a=pick([`오늘 ${nm} 자리가 허전했어요 — 다음 시간에 꼭 만나요 💜`,`오늘 ${nmG} 없어서 보고 싶었어요 💜`]);
+  else if(o.score!=null&&o.score>=95) a=pick([`${nmG} 오늘 거의 만점을 받았어요! 정말 대단해요 🌟`,`${nmG} 오늘 ${o.score}점! 선생님이 다 뿌듯해요 🌟`]);
+  else if(o.dt!=null&&o.dt>=10) a=pick([`${nmG} 지난번보다 ${o.dt}점이나 올랐어요! 노력이 점수로 보이기 시작했어요 🚀`,`${o.dt}점 쑥! ${nm}의 노력이 그대로 보여요 🚀`]);
+  else if(o.rank&&o.rank<=3&&o.n>=5) a=pick([`${nmG} 반 ${o.rank}등까지 올라왔어요! 이 기세 그대로 가요 🏆`,`반 ${o.n}명 중 ${o.rank}등! ${nm} 정말 멋져요 🏆`]);
+  else if(o.score!=null&&o.score>=85) a=o.strong?pick([`${nm}의 ${o.strong} 실력, 확실히 탄탄해졌어요 💪`,`${S} 이제 ${nm}의 무기예요 💪`]):pick([`${nmG} 오늘도 흔들림 없이 안정적이었어요 👍`,`꾸준함이 빛나는 하루였어요 — ${nm} 최고예요 ✨`]);
+  else if(o.dt!=null&&o.dt>0) a=pick([`${nmG} 지난번보다 ${o.dt}점 올랐어요 — 한 걸음씩 확실히 크고 있어요 🌱`,`조금씩, 그런데 확실하게 오르고 있어요 — ${nm} 잘하고 있어요 🌱`]);
+  else if(o.score!=null) a=pick([`오늘은 조금 아쉬웠지만 괜찮아요 — ${nmG} 틀린 만큼 더 단단해질 거예요 🌱`,`오늘 ${nmG} 고민한 시간이 다 실력이 돼요. 선생님이 옆에서 같이 갈게요 🤝`]);
+  else if(o.hb&&o.hb.chk&&!o.hb.miss.length) a=pick([`${nmG} 숙제를 하나도 빠짐없이 해 왔어요 👏`,`약속을 지키는 ${nm}, 참 멋져요 👏`]);
+  else a=pick([`오늘도 함께 공부해 준 ${nm}, 고마워요 💜`,`${nmG} 오늘도 한 뼘 자랐어요 💜`]);
+  let b="";
+  if(late&&!abs) b="다음 시간엔 조금만 일찍 와서 여유 있게 시작해요 ⏰";
+  else if(o.hb&&o.hb.chk&&o.hb.miss.length) b=o.hb.miss.length===1?"남은 숙제 1개만 마무리하면 완벽해요!":`남은 숙제 ${o.hb.miss.length}개, 집에서 조금만 더 힘내요!`;
+  else if(o.weak&&o.score!=null&&o.score<95) b=`${o.weak}만 조금 더 다지면 한 단계 올라가요!`;
+  else if(o.hb&&o.hb.chk&&!o.hb.miss.length&&o.score!=null) b="숙제까지 완벽, 오늘 정말 잘했어요!";
+  return [a,b].filter(Boolean).join(" ");
+}
 function headHTML(text, teach, saved){
   return `<div class="head1"><span>👩‍🏫 선생님 한마디${teach?` <small>${saved?"· 저장됨":"· 자동 문구 (눌러서 고치고 아래 '저장')"}</small>`:""}</span>
     <b id="head-t"${teach?' contenteditable="true"':""}>${esc(text)}</b></div>`; }
@@ -804,24 +828,34 @@ const DAYI={}, CONT={};
 const DT_PN={wmean:"어휘",dtv:"구문 단어",dtr:"직독직해",dtg:"어법"};
 const mfUnit=id=>{ for(const b of ((typeof MF!=="undefined"&&MF&&MF.books)||[])) for(const u of (b.units||[])) if(u.id===id) return u; return null; };
 /* ⚠ 연속 부분재시 / 🚨 연속 통재시 — 지난 회차와 이번 회차(그날 본 회차) 둘 다 부분재시(통재시) 영역이 1개라도 있으면 */
+/* 🏫 남아서 하고 가기 기준 (선생님과 정함 2026-12-01) — index.html·teacher.html·api/rpage.js와 같은 규칙
+   ① 단어 뜻 쓰기 통재시 → 남음 ② 단어 외: 통재시 2영역↑ 또는 2회 연속 통재시 → 남음
+   ③ 부분재시 → 집에서 완료 후 선생님께 인증 ④ 부분재시 3회 연속 → 통재시 처리 ⑤ 단어 뜻 쓰기 부분재시 3연속 → 남음 */
 function dtStreakOf(D, day){ const A=(D.dts||[]); if(!A.length||!day) return null;
   const cn=cnameOf(D), byU={}; A.forEach(x=>{ if(!byU[x.unit]||x.cls===cn) byU[x.unit]=x; });
   const L=Object.values(byU).sort((a,b)=>a.unit.localeCompare(b.unit,"en",{numeric:true})), cur=L.filter(x=>x.day===day).pop(); if(!cur) return null;
-  const prev=L[L.indexOf(cur)-1]; if(!prev) return null;
-  const ks=x=>{ const u=mfUnit(x.unit); return Object.entries(x.parts||{}).map(([p,v])=>{ const V=u&&vrule(u,p,v.c,v.t); if(V) return V.k; const q=v.t?v.c/v.t*100:0; return q>=90?"pass":q>=75?"part":"full"; }); };
-  const nm=x=>Object.entries(x.parts||{}).filter(([p,v])=>{ const u=mfUnit(x.unit), V=u&&vrule(u,p,v.c,v.t); return V&&V.k!=="pass"; }).map(([p])=>DT_PN[p]||p);
-  const a=ks(prev), b=ks(cur), full=a.includes("full")&&b.includes("full"), part=a.includes("part")&&b.includes("part");
-  return full||part ? {full, part, prev, cur, pn:nm(prev), cn:nm(cur)} : null; }
+  const i=L.indexOf(cur), prev=L[i-1]||null, p2=L[i-2]||null;
+  const km=x=>{ const o={}; if(!x) return o; const u=mfUnit(x.unit); Object.entries(x.parts||{}).forEach(([p,v])=>{ const V=u&&vrule(u,p,v.c,v.t); o[p]=V?V.k:((v.t?v.c/v.t*100:0)>=90?"pass":(v.t?v.c/v.t*100:0)>=75?"part":"full"); }); return o; };
+  const b=km(cur), a=km(prev), a2=km(p2), nf=o=>Object.keys(o).filter(p=>p!=="wmean"&&o[p]==="full");
+  const up3=b.wmean==="part"&&a.wmean==="part"&&a2.wmean==="part";
+  const why=[];
+  if(b.wmean==="full") why.push({t:"단어 뜻 쓰기 통재시"});
+  if(up3) why.push({t:"단어 뜻 쓰기 부분재시 3회 연속 → 통재시 처리", s:`${p2.no} → ${prev.no} → ${cur.no}`, big:1});
+  if(nf(b).length>=2) why.push({t:`단어 외 영역 통재시 ${nf(b).length}개`, s:nf(b).map(p=>DT_PN[p]||p).join("·")});
+  if(prev&&nf(b).length&&nf(a).length) why.push({t:"단어 외 영역 2회 연속 통재시", s:`${prev.no} ${nf(a).map(p=>DT_PN[p]||p).join("·")} → ${cur.no} ${nf(b).map(p=>DT_PN[p]||p).join("·")}`, big:1});
+  const home=b.wmean==="part"&&!up3, warn2=home&&a.wmean==="part";
+  return why.length||home ? {why, home, warn2, prev, cur} : null; }
 function dtAlertHTML(D, day){ const k=dtStreakOf(D, day); if(!k) return "";
-  const box=(full)=>full
-    ? `<div style="margin:14px 0;padding:20px 18px;border-radius:18px;background:#dc2626;color:#fff;box-shadow:0 8px 24px rgba(220,38,38,.35);border:3px solid #7f1d1d">
-        <div style="font-size:26px;font-weight:900;line-height:1.25">🚨 연속 통재시 — 꼭 확인해 주세요</div>
-        <div style="font-size:15.5px;font-weight:800;margin-top:8px;line-height:1.6">데일리테스트 <u>${esc(k.prev.no)}</u>에 이어 <u>${esc(k.cur.no)}</u>까지 <b>2회 연속 통재시</b>가 나왔어요.</div>
-        <div style="font-size:14px;font-weight:700;margin-top:6px;opacity:.95;line-height:1.6">지난 회차: ${k.pn.map(esc).join("·")||"—"} · 이번 회차: ${k.cn.map(esc).join("·")||"—"}<br>학원에 남아서 재시를 끝내고 귀가해요. 집에서도 해당 영역 복습을 꼭 챙겨 주세요.</div></div>`
-    : `<div style="margin:14px 0;padding:16px 18px;border-radius:16px;background:#fff7ed;border:2px solid #f59e0b">
-        <div style="font-size:20px;font-weight:900;color:#b45309">⚠ 연속 부분재시</div>
-        <div style="font-size:14.5px;font-weight:700;margin-top:6px;line-height:1.6;color:#7c2d12">데일리테스트 ${esc(k.prev.no)}에 이어 ${esc(k.cur.no)}까지 2회 연속 부분재시가 나왔어요. 남아서 재시를 끝내고 귀가해요.</div></div>`;
-  return (k.full?box(true):"")+(k.part?box(false):""); }
+  const big=k.why.some(w=>w.big);
+  const stay=k.why.length?`<div style="margin:14px 0;padding:${big?"20px 18px":"16px 18px"};border-radius:18px;background:#dc2626;color:#fff;box-shadow:0 8px 24px rgba(220,38,38,.3);${big?"border:3px solid #7f1d1d":""}">
+      <div style="font-size:${big?26:21}px;font-weight:900;line-height:1.25">🏫 남아서 재시를 끝내고 귀가해요${big?" — 꼭 확인해 주세요":""}</div>
+      ${k.why.map(w=>`<div style="font-size:15px;font-weight:800;margin-top:8px;line-height:1.55">${w.big?"🚨":"•"} ${esc(w.t)}${w.s?`<div style="font-size:13.5px;font-weight:700;opacity:.95">${esc(w.s)}</div>`:""}</div>`).join("")}
+      <div style="font-size:13.5px;font-weight:700;margin-top:8px;opacity:.95">집에서도 해당 영역 복습을 꼭 챙겨 주세요.</div></div>`:"";
+  const home=k.home?`<div style="margin:14px 0;padding:16px 18px;border-radius:16px;background:#fff7ed;border:2px solid #f59e0b">
+      <div style="font-size:19px;font-weight:900;color:#b45309">📲 단어 뜻 쓰기 부분재시 — 집에서 완료 후 선생님께 인증</div>
+      <div style="font-size:14px;font-weight:700;margin-top:6px;line-height:1.6;color:#7c2d12">집에서 재시를 끝내고 선생님께 인증해 주세요. <b>부분재시가 3회 연속이면 통재시로 처리</b>되어 학원에 남아서 해요.</div>
+      ${k.warn2?`<div style="font-size:14.5px;font-weight:900;margin-top:8px;color:#dc2626">⚠ ${esc(k.prev.no)}에 이어 벌써 2회 연속이에요 — 다음 회차에도 부분재시면 통재시 처리돼요.</div>`:""}</div>`:"";
+  return stay+home; }
 function dtHTML(D, day){
   const A=(D.dts||[]); if(!A.length) return "";
   const cn=cnameOf(D), byU={}; A.forEach(x=>{ if(!byU[x.unit]||x.cls===cn) byU[x.unit]=x; });
@@ -1002,9 +1036,8 @@ async function render(D){
   /* ── 학부모용: 선생님 한마디 · 저장된 코멘트 · 다음 할 일 ── */
   const TEACH=!!D.teacher;
   const NOTE=(D.notes||[]).find(n=>n.day===day&&n.kind==="day");
-  const autoHead=[sA&&sA[0]?`${sA[0].a} 탄탄`:(tests.length&&score>=85?"시험 안정적":null),
-    (fixA&&fixA[0]&&topSub)?`${fixA[0].a}(${topSub}) 보완 필요`:null,
-    HB&&HB.chk?(HB.miss.length?`숙제 ${HB.miss.length}개 마무리 필요`:"숙제 모두 완료 👏"):null].filter(Boolean).join(" · ")||`${TD} 학습 기록이에요`;
+  const autoHead=warmHead({name:D.student, day, score:tests.length?score:null, dt:delta, rank:RK&&RK.rank, n:RK&&RK.n, hb:HB,
+    strong:sA&&sA[0]?sA[0].a:null, weak:fixA&&fixA[0]?fixA[0].a+(topSub?`(${topSub})`:""):null, att:(attOf(D,day)||{}).status||""});
   const RET=RA.filter(x=>isRe(x)&&dkey(x.created_at)>=day);
   $("#app").innerHTML=`
   <div class="act">
