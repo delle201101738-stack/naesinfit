@@ -70,7 +70,15 @@ export default async function handler(req, res) {
     const att = await sql`select a.day, a.status, a.memo, c.name as class_name from hw_attend a join hw_classes c on c.id = a.class_id
                           where a.student = ${student} order by a.day desc limit 200`;
     const dts = await dtStand(student).catch(e => { console.error("[report dt]", e); return []; });   // 📝 데일리테스트 총점·반 석차 누적
-    const extra = { notes, klass, teacher, att, dts };
+    // 📋 레벨테스트(lv01) 온라인 응시자 점수 분포 (이름 없이 총점만) — 이 학생이 봤을 때만
+    let lvl = null;
+    if (rows.some(r => r.unit_id === "lv01")) {
+      const L = await sql`select student, sum(c)::float as s from (
+          select distinct on (student, part) student, part, coalesce(score, correct) as c from attempts
+          where unit_id = 'lv01' and scope = '전체 한 번에' order by student, part, created_at asc) x group by student`.catch(() => []);
+      lvl = L.map(x => ({ s: +x.s, me: x.student === student ? 1 : 0 }));
+    }
+    const extra = { notes, klass, teacher, att, dts, lvl };
 
     if (!rows.length) return res.status(200).json({ ok: true, student, rows: [], cls: [], wrong: [], hw, days: 0, ...extra });
 
