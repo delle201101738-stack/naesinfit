@@ -262,6 +262,13 @@ details.more[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px
 .hwc .hn b{display:block;font-family:'Archivo',sans-serif;font-size:15px}
 .hwc .hn small{display:block;color:var(--ink-3);font-size:10.5px;margin-top:2px}
 .hwc .hh{font-size:11px;font-weight:800;color:var(--ink-3);margin:12px 0 4px;letter-spacing:.02em}
+.hwc .hgr{display:flex;align-items:flex-end;gap:6px;height:104px;padding:14px 2px 0;border-top:1px dashed var(--line)}
+.hwc .hgc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0}
+.hwc .hgc i{display:block;width:70%;max-width:28px;border-radius:5px 5px 2px 2px;background:var(--line)}
+.hwc .hgc.cur i{background:var(--info)}
+.hwc .hgc em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--ink-3)}
+.hwc .hgc.cur em{color:inherit}
+.hwc .hgc span{font-size:10px;color:var(--ink-3)}
 .hwc .hp{display:grid;grid-template-columns:38px 1fr auto;gap:8px;font-size:12px;padding:5px 0;border-top:1px dashed var(--line)}
 .hwc .hp span{color:var(--ink-3);font-family:'Archivo',sans-serif} .hwc .hp b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hwc .hp em{font-style:normal;color:var(--ink-2);white-space:nowrap}
@@ -534,7 +541,10 @@ function hwBlock(HW, day, TD){
   const chk=todays.filter(h=>h.status&&h.status!=="skip"), td=credR(chk);
   const rec=HW.filter(h=>h.day<=day&&h.status&&h.status!=="skip").slice(0,10);
   const rd=credR(rec), rp=rec.length?Math.round(rd/rec.length*100):null;
-  const prev=HW.filter(h=>h.day<day).slice(0,6);
+  // 지난 숙제 목록·미완 여부는 안 보여 줌(선생님 요청) — 학습일별 숙제 완료율만 작은 막대그래프로
+  const hdays=[...new Set(HW.filter(h=>h.day<=day&&h.status&&h.status!=="skip").map(h=>h.day))].sort().slice(-6);
+  const hser=hdays.map(d=>{ const hs=HW.filter(h=>h.day===d&&h.status&&h.status!=="skip"); return {d, p:Math.round(credR(hs)/hs.length*100)}; });
+  const hcur=hser.length&&hser[hser.length-1].d===day?hser[hser.length-1]:null, hprv=hcur&&hser.length>1?hser[hser.length-2]:null;
   if(!todays.length&&!rec.length) return null;
   const item=h=>{ const st=HWS[h.status]||["⏺","미검사","mute"];
     return `<div class="hi ${st[2]}"><span class="hs">${st[0]} ${st[1]}</span>
@@ -554,8 +564,8 @@ function hwBlock(HW, day, TD){
     </div>`:`<div class="hsum">${TD} 검사한 숙제 없음${rp!==null?` · 최근 숙제 완료율 <b>${rp}%</b> <small>(${fmtNR(rd)}/${rec.length})</small>`:""}</div>`}
     ${miss.length?`<div class="hredo"><b>📌 다음 수업 전까지 마무리할 숙제 ${miss.length}개</b>${miss.map(h=>`<div>${h.status==="part"?"🟡":"❌"} ${esc(h.title)}${h.cmemo?` <span>— ${esc(h.cmemo)}</span>`:""}</div>`).join("")}</div>`:""}
     ${todays.map(item).join("")}
-    ${prev.length?`<div class="hh">지난 숙제</div>${prev.map(h=>{const st=HWS[h.status]||["⏺","미검사"];
-      return `<div class="hp"><span>${h.day.slice(5).replace("-",".")}</span><b>${esc(h.title)}</b><em>${st[0]} ${st[1]}${h.score!=null?` · ${h.score}점`:""}</em></div>`;}).join("")}`:""}
+    ${hser.length>=2?`<div class="hh">학습일별 숙제 완료율${hprv?` · 지난 학습일보다 ${hcur.p-hprv.p>0?`<span class="up">▲ ${hcur.p-hprv.p}점</span>`:hcur.p-hprv.p<0?`<span class="down">▼ ${hprv.p-hcur.p}점</span>`:"그대로"}`:""}</div>
+      <div class="hgr">${hser.map(x=>`<div class="hgc${x.d===day?" cur":""}"><em>${x.p}%</em><i style="height:${Math.max(4,x.p*0.56)}px"></i><span>${x.d.slice(5).replace("-",".")}</span></div>`).join("")}</div>`:""}
   </div>`;
   let c="";
   if(todays.length){
@@ -709,7 +719,7 @@ function noteHTML(kind, day, NOTE, autoHTML, teach){
   </div></div>`; }
 function todoHTML(D, day, HB){
   const HW=D.hw||[], T=[];
-  const redo=HW.filter(h=>h.day<=day&&(h.status==="part"||h.status==="none")).slice(0,6);
+  const redo=HW.filter(h=>h.day===day&&(h.status==="part"||h.status==="none")).slice(0,6);   // 그날 숙제만 (지난 숙제 미완은 안 넣음)
   const nd=HW.filter(h=>h.day>day).map(h=>h.day).sort()[0], next=nd?HW.filter(h=>h.day===nd):[];
   if(redo.length) T.push(`<div class="td redo"><b>📌 마무리할 숙제</b>${redo.map(h=>`<span>${h.status==="part"?"🟡":"❌"} ${esc(h.title)}${h.cmemo?` <small>— ${esc(h.cmemo)}</small>`:""}</span>`).join("")}</div>`);
   if(next.length) T.push(`<div class="td"><b>📚 다음 숙제 · ${fmtDate(nd)} 검사</b>${next.map(h=>`<span>${esc(h.title)}${h.memo?` <small>— ${esc(h.memo)}</small>`:""}</span>`).join("")}</div>`);
