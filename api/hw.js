@@ -79,13 +79,13 @@ export default async function handler(req, res) {
         const uid = S(b.unit_id, 20), cname = S(b.class_name, 40);
         // 📝 데일리테스트(dt 단원) 영역 칸은 앱 시험과 같은 영역 id로 저장 → 총점·반 석차에 같이 들어감
         const dtp = /^dt/.test(uid) && ["wmean", "dtv", "dtr", "dtg"].includes(b.part) ? b.part : "";
-        const part = dtp || ("p_" + paperId(name)), pname = dtp ? name + " (지필)" : "지필 · " + name;
+        const isW = !dtp && /단어/.test(name), oldP = "p_" + paperId(name), part = dtp || ((isW ? "pw_" : "p_") + paperId(name)), pname = dtp ? name + " (지필)" : "지필 · " + name;
         const at = `${day}T12:00:00+09:00`;
         const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 200);
         let saved = 0, removed = 0;
         for (const r of rows) {
           const st = S(r.student, 20); if (!st) continue;
-          const del = await sql`delete from attempts where student = ${st} and scope = '지필' and part = ${part} and book = ${book}
+          const del = await sql`delete from attempts where student = ${st} and scope = '지필' and (part = ${part} or part = ${oldP}) and book = ${book}
             and to_char(created_at at time zone 'Asia/Seoul', 'YYYY-MM-DD') = ${day} returning id`;
           const c = r.correct === null || r.correct === "" || r.correct === undefined ? null : Math.round(Number(r.correct));
           if (c === null || !Number.isFinite(c)) { removed += del.length; continue; }
