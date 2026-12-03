@@ -510,7 +510,8 @@ function pctSync(){
       i.classList.toggle("chg", key in PD && String(PD[key])!==String(st in c.have?c.have[st]:""));
       if(over){ bad++; pp.textContent="만점↑"; pp.className="ppc bad"; return; }
       if(v===null||!t){ pp.textContent=""; pp.className="ppc"; return; }
-      const pc=Math.round(v/t*100); n++; sum+=pc; pp.textContent=pc+"%"; pp.className="ppc "+pctClass(pc); });
+      const pc=Math.round(v/t*100); n++; sum+=pc; const bk=bookOf(c.bi), vd=iVerdict({book:bk.label, unit_id:bk.id, part:c.part||(/단어/.test(c.name||"")?"pw_":"p_"), correct:v, total:t});
+      pp.textContent=pc+"% · "+VN[vd]; pp.title=/단어/.test(c.name||"")&&!c.part?"단어 시험: 틀린 개수 7개까지 통과 · 8~14개 부분재시 · 15개 이상 통재시":""; pp.className="ppc "+(vd==="pass"?"p-hi":vd==="part"?"p-mid":"p-lo"); });
     const av=document.querySelector(`[data-pavg="${c.k}"]`); if(av) av.innerHTML=n?`<span class="pill ${pctClass(Math.round(sum/n))}">${Math.round(sum/n)}%</span> <span style="font-size:11px;color:var(--ink-3)">${n}명</span>`:""; });
 }
 $("#paper-open").onclick=openPaper;
@@ -637,7 +638,7 @@ const iDk=v=>{const d=new Date(v),p=n=>String(n).padStart(2,"0");return `${d.get
 const AREA_OF=p=>/^(wmean|wsyn|wsynw|wdef|dfa|dfb|vdc\d|vdm\d|vdt\d|vdw\d|vds|vmc|vmcr|dtv|vocab|vbb|vbbw|fixv)$/.test(p)?"어휘"
   :/^(gram|fix|fixg|gbb|gbbw|dtg|word|word2)$/.test(p)?"어법"
   :/^(dtr|cloze|tf|choice|sjt|order|insert|arrange|twrite|write|mwrite)$/.test(p)?"독해":"기타";
-function iVerdict(r){ const u=unitByBook(r.book,r.unit_id), R=u&&u.verdict&&u.verdict[r.part], c=+r.correct, t=+r.total, pct=t?c/t*100:0;
+function iVerdict(r){ const u=unitByBook(r.book,r.unit_id), R=/^pw_/.test(r.part||"")?{wrong:[7,14]}:(u&&u.verdict&&u.verdict[r.part]), c=+r.correct, t=+r.total, pct=t?c/t*100:0;
   if(R){ if(R.pf!=null) return pct>=R.pf?"pass":"full";
     if(R.wrong) return (t-c)<=R.wrong[0]?"pass":(t-c)<=R.wrong[1]?"part":"full";
     if(R.pct) return pct>=R.pct[0]?"pass":pct>=R.pct[1]?"part":"full"; }
