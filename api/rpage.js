@@ -62,7 +62,7 @@ async function build(student, dayQ, range) {
   const exam = klass.find(k => k.exam_date && k.exam_date >= day);
   const dday = exam ? dDiff(exam.exam_date, day) : null;
   const todo = () => {   // 다음에 할 일: 다시 해 올 숙제 + 다음 숙제 + 시험 D-day
-    const redo = hw.filter(h => h.day <= day && (h.status === "part" || h.status === "none")).slice(0, 6);
+    const redo = hw.filter(h => h.day === day && (h.status === "part" || h.status === "none")).slice(0, 6);   // 그날 숙제만 (지난 숙제 미완은 안 넣음 · 12-03 선생님 요청)
     const nextDay = hw.filter(h => h.day > day).map(h => h.day).sort()[0];
     const next = nextDay ? hw.filter(h => h.day === nextDay) : [];
     const T = [];
