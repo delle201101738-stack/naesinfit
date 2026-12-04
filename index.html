@@ -882,7 +882,8 @@ const itemTag = it => it.tag || `${secLab(it.sec)} ${it.no}`;
 
 /* 파트별 배점(=채점 포인트) */
 function pts(part, it){
-  if(part==="vocab"||part==="gram"||isClozeP(part)) return it.blanks.length;
+  if(part==="vocab"||part==="gram") return it.blanks.length;
+  if(isClozeP(part)) return it.blanks.reduce((n,b)=>n+(b.wt||1),0);   // 인출 빈칸: 어형 변형 핵심 빈칸 wt=2 (총 100점)
   if(isSegP(part)) return it.seg.length;
   if(part==="tf") return it.st.length;
   if(part==="wmean"||isWsP(part)||part==="wsynw"||part==="dtr"||part==="dtg") return it.rows.length;
@@ -1696,7 +1697,7 @@ function renderSetup(){
     <div class="sec" style="margin:24px 0 10px"><h2>안내</h2></div>
     <div class="card" style="padding:15px 16px;font-size:13.5px;line-height:1.75;color:var(--ink-2)">${howtoOf(sel.part)}</div>`;
   const n=scopeCounts(sel.part)[sel.scope];
-  $("#setup-cta").textContent=`${n.n}${p.k} · ${n.p}개 채점 시작`;
+  $("#setup-cta").textContent=`${n.n}${p.k} · ${n.p}${p.id==="rcl"?"점 만점":"개 채점"} 시작`;
   $("#setup-cta").disabled=n.n===0;
   /* 오답 있으면 '틀린 것만 다시' 버튼 (부분 재시험 동선) */
   const wn0=wrongCount(sel.part), we=wrongCount(sel.part,true), wn=wn0||we, wb=$("#setup-wrong"), bb=bestOf()[sel.part];
@@ -2447,7 +2448,7 @@ function rclStepHTML(it,a){
   const used=bank?rclUsed(rclBank(it),a):[];
   return stepDots("rcl",it,a,k,i=>i+1,i=>String(a[i]||"").trim()?" o":"")
     +`<div class="psg sk-ctx rcl-sent">${sent}</div>
-    <div class="cz-hint"><b>빈칸 (${k+1})</b> 첫 글자 ▸ ${pat}${b.v?`<br>원형 ▸ <b>${esc(b.v)}</b> → 어법에 맞게 바꾸기`:""}</div>
+    <div class="cz-hint"><b>빈칸 (${k+1})</b>${(b.wt||1)>1?` <span class="vd part" style="font-size:11px">${b.wt}점</span>`:""} 첫 글자 ▸ ${pat}${b.v?`<br>원형 ▸ <b>${esc(b.v)}</b> → 어법에 맞게 바꾸기`:""}</div>
     ${bank
       ? `<div class="pool rcl-pool">${rclBank(it).map((w,j)=>`<button class="tok${used[j]?" used":""}" data-rbk="${j}">${esc(w)}</button>`).join("")}</div>
          <p class="bld-tip">단어를 <b>빈칸으로 끌어다 놓거나</b>, 누르면 <b>지금 빈칸(${k+1})</b>에 들어가요 · 빈칸을 누르면 그 빈칸으로 옮겨가요${String(a[k]||"").trim()?` · <button data-rclr="${k}" style="color:var(--accent);font-weight:700">빈칸 (${k+1}) 비우기</button>`:""}</p>`
@@ -2793,7 +2794,7 @@ function grade(part,it,a,gi){
     it.blanks.forEach((b,i)=>{
       const mine=String(a[i]||"").trim();
       const ok=czEqA(mine,b.ans) || (b.alt||[]).some(x=>czEqA(mine,x));
-      d.push({ok, label:`${i+1}`, mine:mine||"무응답", ex:[b.ex, i===it.blanks.length-1?it.note:""].filter(Boolean).join(" · ")||undefined,
+      d.push({ok, wt:b.wt||1, label:`${i+1}${(b.wt||1)>1?` (${b.wt}점)`:""}`, mine:mine||"무응답", ex:[b.ex, i===it.blanks.length-1?it.note:""].filter(Boolean).join(" · ")||undefined,
               right:b.ans+((b.alt&&b.alt.length)?` (허용: ${b.alt.join(", ")})`:"")});
     });
   } else if(isChoiceP(part)){
@@ -2952,11 +2953,11 @@ async function finish(){
 const oorN=()=>Object.keys((Q&&Q.oor)||{}).length;
 function tally(){
   let t=0,c=0;
-  Q.detail.forEach(ds=>ds.forEach(x=>{t++; if(x.ok)c++;}));
+  Q.detail.forEach(ds=>ds.forEach(x=>{const w=x.wt||1; t+=w; if(x.ok)c+=w;}));
   return {t,c,pct:t?Math.round(c/t*100):0};
 }
 function allSecs(){ return [...new Set(Q.pl)].map(p=>{ let t=0,c=0, idx=[];
-    Q.detail.forEach((ds,i)=>{ if(Q.pl[i]!==p) return; idx.push(i); ds.forEach(x=>{t++; if(x.ok)c++;}); });
+    Q.detail.forEach((ds,i)=>{ if(Q.pl[i]!==p) return; idx.push(i); ds.forEach(x=>{const w=x.wt||1; t+=w; if(x.ok)c+=w;}); });
     const pct=t?Math.round(c/t*100):0; return {p,t,c,pct,idx,v:VERDICT(pct,p,c,t)}; }); }
 /* 📋 레벨테스트(C.lvl): 점수만 — 판정·재시·석차·정답 공개 없음 (신규생 배치용) */
 function lvlCardHTML(secs){ const L=allSecs(), TT=L.reduce((n,x)=>n+x.t,0), TC=L.reduce((n,x)=>n+x.c,0);
@@ -3006,7 +3007,7 @@ function showResult(){
     <div class="score-msg">${Q.re?(V.k==="pass"?(c>=t?"🎉 다 맞았어요! 재시 통과":`🎉 ${pct}점 · 재시 통과`):(dtvByDrill(part)?`${t-c}개 틀림 → 틀린 단어를 <b>영어·한국어로 5번씩</b> 쓰면 통과로 인정돼요`:`재시는 <b>${reRuleTxt(part)}</b> 통과예요 · ${t-c}개 틀림 → 정답·해설 확인하고 다시 보세요`)):V.R?vrText(V,c,t)
       :V.k==="pass"?"기준(90점) 넘겼어요. 이 파트는 통과!"
       :V.k==="part"?"조금만 더예요 · 🔁 재시(파트 전체)를 보고 통과하세요":"기준(75점) 미만 · 🔁 재시(파트 전체)를 보세요"}</div>
-    <div class="score-sub num">${Q.review?"오답노트":Q.all?"전체":(Q.re?"🔁 재시 · ":"")+labelOf(part)} · ${t}개 중 ${c}개 정답 · ${Math.floor(secs/60)}분 ${secs%60}초</div>
+    <div class="score-sub num">${Q.review?"오답노트":Q.all?"전체":(Q.re?"🔁 재시 · ":"")+labelOf(part)} · ${Q.detail.some(ds=>ds.some(x=>(x.wt||1)>1))?`${t}점 중 ${c}점`:`${t}개 중 ${c}개 정답`} · ${Math.floor(secs/60)}분 ${secs%60}초</div>
     <div class="gain">⚡ +${10+c*2} XP</div>
     <div id="send-state" style="margin-top:12px;font-size:12.5px"></div>`;
   if(Q.all) $("#score-card").innerHTML=allCardHTML(secs);
