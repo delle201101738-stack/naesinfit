@@ -323,9 +323,9 @@ function msHTML(h){ const m=jarrR(h.missions); if(!m.length) return "";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const n0=v=>Math.round(v);
-const PARTORDER=["wmean","wsyn","wsynw","wdef","dfa","dfb","vdc1","vdc2","vdm1","vdm2","vdm3","vdt1","vdt2","vdw1","vdw2","vds","vmc","vmcr","dtv","dtr","dtg","twrite","cloze","vocab","gram","word","word2","fix","fixg","fixv","tf","choice","sjt","gbbw","gbb","vbbw","vbb","order","insert","arrange","mwrite","write"];
+const PARTORDER=["wmean","wsyn","wsynw","wdef","dfa","dfb","vdc1","vdc2","vdm1","vdm2","vdm3","vdt1","vdt2","vdw1","vdw2","vds","vmc","vmcr","dtv","dtr","dtg","twrite","cloze","vocab","gram","word","word2","fix","fixg","fixv","tf","choice","sjt","gbbw","gbb","vbbw","vbb","order","insert","arrange","rcl","mwrite","write"];
 const PARTBASE={dtv:"구문 단어 뜻 고르기",dtr:"직독직해",dtg:"어법 O/X 고치기",vmc:"⏱ 뜻 고르기(시간제 객관식)",vmcr:"⏱ 단어 고르기(시간제 객관식)",vdm1:"단어 동형 모고 1세트",vdm2:"단어 동형 모고 2세트",vdm3:"단어 동형 모고 3세트",vdt1:"단어 동형 동형모고 30문제",vdt2:"단어 동형 예문변형 동형모고 30문제",vdc1:"단어 동형 객관식 Set 1",vdc2:"단어 동형 객관식 Set 2",vdw1:"단어 동형 주관식 Set 1",vdw2:"단어 동형 주관식 Set 2",vds:"단어 동형 스페셜 변형",wmean:"단어 뜻 쓰기",wsyn:"유의어 객관식",wsynw:"유의어 주관식",wdef:"영영풀이",dfa:"영영풀이 매칭",dfb:"영영풀이 정오",vocab:"어휘 선택",gram:"어법 선택",word:"단어 밑줄",word2:"통변형 ②",fixg:"통변형 ③ 어법 집중",fixv:"통변형 ④ 어휘 집중",fix:"어법 오류 수정",
-  tf:"내용일치 TF",order:"순서 배열",insert:"문장 삽입",arrange:"단어배열",write:"영작",twrite:"주제문 영작",cloze:"빈칸 추론",choice:"독해",sjt:"영문선지 비법 TEST",gbbw:"어법 비법 밑줄 고치기",gbb:"어법 비법 TEST",vbbw:"어휘 비법 밑줄 고치기",vbb:"어휘 비법 TEST",mwrite:"중요 문장 영작"};
+  tf:"내용일치 TF",order:"순서 배열",insert:"문장 삽입",arrange:"단어배열",rcl:"인출 빈칸",write:"영작",twrite:"주제문 영작",cloze:"빈칸 추론",choice:"독해",sjt:"영문선지 비법 TEST",gbbw:"어법 비법 밑줄 고치기",gbb:"어법 비법 TEST",vbbw:"어휘 비법 밑줄 고치기",vbb:"어휘 비법 TEST",mwrite:"중요 문장 영작"};
 
 /* ── 등급 (절대평가) ── */
 const GRADES=[[95,"A+"],[90,"A"],[85,"A-"],[80,"B+"],[75,"B"],[70,"B-"],[65,"C+"],[60,"C"],[55,"C-"],[50,"D"]];
@@ -509,6 +509,7 @@ function areaOf(x,SI){
   if(p==="choice") return ["독해","요약 · 추론 · 함축"];
   if(p==="sjt") return ["독해","영문 선지 (비법)"];
   if(/^(arrange|write|twrite|mwrite)$/.test(p)) return ["서술형","영작 · 배열"];
+  if(p==="rcl") return ["서술형","인출 빈칸 (핵심 어법)"];
   if(p==="cloze"){ const bl=SI[p+"|"+x.no+"|blanks"], b=bl&&bl[(+x.l||1)-1];
     return (b&&b.v!=null)?["어법","동사 형태 바꾸기"]:["독해","빈칸 추론"]; }
   if(p==="gram"){ const c=!ok&&CLS2SUB[classify(x.m,x.r,"")]; return ["어법",c||"어법 선택 (박스)"]; }
@@ -681,7 +682,7 @@ const PNAME={dtv:"구문 단어 뜻 고르기",dtr:"직독직해 (끊어 읽고 
   word:"어법·어휘 틀린 곳 고치기 (기본)",word2:"어법·어휘 틀린 곳 고치기 (심화)",fix:"어법 틀린 곳 고치기",
   fixg:"어법 틀린 곳 고치기 (집중)",fixv:"어휘 틀린 곳 고치기 (집중)",gbbw:"어법 고치기 (실전)",vbbw:"어휘 고치기 (실전)",
   gbb:"어법 객관식 (실전)",vbb:"어휘 객관식 (실전)",sjt:"지문 독해 객관식 (영어 보기)",cloze:"빈칸 채우기",
-  tf:"내용 맞는지 판단 (T/F)",choice:"독해 객관식",order:"글 순서 맞추기",insert:"문장 넣을 자리 찾기",arrange:"문장 배열",
+  tf:"내용 맞는지 판단 (T/F)",choice:"독해 객관식",order:"글 순서 맞추기",insert:"문장 넣을 자리 찾기",rcl:"핵심 어법 빈칸 채우기",arrange:"문장 배열",
   vocab:"알맞은 단어 고르기",gram:"알맞은 어법 고르기",twrite:"주제문 영작",mwrite:"중요 문장 영작",write:"영작"};
 const QS=new URL(location.href).searchParams;
 let TOKEN=QS.get("t")||((location.pathname.match(/^\/r\/([^/?#]+)/)||[])[1]||"");

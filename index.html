@@ -534,6 +534,13 @@ input::placeholder,textarea::placeholder{color:var(--ink-3); opacity:1}
 .cz-blank{display:inline-block; min-width:64px; padding:0 6px; border-bottom:2.5px solid var(--line-2); color:var(--ink-3); font-weight:700}
 .cz-blank.cur{border-bottom-color:var(--accent); background:var(--accent-soft); color:var(--ink); border-radius:4px}
 .cz-blank.fill{color:var(--ink); border-bottom-color:var(--ok)}
+.rcl-sent{font-size:16px; line-height:2.5}
+.rcl-b{min-width:46px; text-align:center; cursor:pointer; position:relative}
+.rcl-b .rcl-h{font-family:'Archivo',monospace; letter-spacing:.08em; color:var(--ink-3); font-weight:700}
+.rcl-b .rcl-v{display:block; position:absolute; left:0; right:0; top:100%; margin-top:-3px; font-size:10.5px; line-height:1.2; color:var(--no); font-weight:700; white-space:nowrap}
+.rcl-b.over{background:var(--accent-soft); box-shadow:0 0 0 2px var(--accent); border-radius:6px}
+.rcl-pool .tok{touch-action:none; user-select:none; -webkit-user-select:none}
+.rcl-ghost{position:fixed; z-index:9999; pointer-events:none; transform:translate(-50%,-60%); background:var(--accent); color:var(--on-accent); font-weight:700}
 .cz-hint{margin-top:12px; background:var(--surface-2); border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.8}
 .cz-hint b{color:var(--ink)} .cz-hint .pat{font-family:'Archivo',monospace; letter-spacing:.06em; font-weight:700; color:var(--accent)}
 .cz-step input{width:100%; box-sizing:border-box; margin-top:10px; padding:13px 14px; border-radius:12px; border:1.5px solid var(--accent); background:var(--surface); font-size:16px}
@@ -833,6 +840,7 @@ const PARTS=[
  {id:"order", n:"순서 배열",     s:"이어질 글의 순서 정하기",         c:"var(--cat-1)", b:"var(--cat-1-s)", k:"문항"},
  {id:"insert",n:"문장 삽입",     s:"주어진 문장이 들어갈 위치 찾기",   c:"var(--cat-3)", b:"var(--cat-3-s)", k:"문항"},
  {id:"arrange",n:"단어배열",      s:"흩어진 토막을 순서대로 배열하기",  c:"var(--cat-2)", b:"var(--cat-2-s)", k:"문장"},
+ {id:"rcl",   n:"인출 빈칸",     s:"핵심 어법 자리 빈칸 · 타이핑 또는 단어 끌어넣기", c:"var(--cat-3)", b:"var(--cat-3-s)", k:"문장"},
  {id:"mwrite",n:"중요 문장 영작", s:"핵심 문장을 배열·어형 변형해 쓰기", c:"var(--cat-2)", b:"var(--cat-2-s)", k:"문장"},
  {id:"write", n:"영작",         s:"중요 표시 문장만 영작하기",        c:"var(--cat-2)", b:"var(--cat-2-s)", k:"문장"},
  {id:"wmean", n:"단어 뜻 쓰기",   s:"표제어를 보고 우리말 뜻 쓰기",     c:"var(--cat-3)", b:"var(--cat-3-s)", k:"세트"},
@@ -915,7 +923,7 @@ const AVATAR=`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#FFE
 
 /* ───── 상태 ───── */
 const KEY="naesinfit.review.v1";
-const DEF={name:"", exp:0, theme:"", attempts:[], best:{}, wrong:{}, scope:"all", grade:"", subject:"", arrMode:"tok", arrHint:1};
+const DEF={name:"", exp:0, theme:"", attempts:[], best:{}, wrong:{}, scope:"all", grade:"", subject:"", arrMode:"tok", arrHint:1, rclMode:"type"};
 let LOCKED=null;  // 선생님이 범위를 고정한 경우
 let S=(()=>{try{const r=JSON.parse(localStorage.getItem(KEY));return Object.assign({},DEF,r||{});}catch(e){return Object.assign({},DEF);}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
@@ -988,7 +996,7 @@ const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[
 const isSegP=p=>p==="fix"||p==="word"||p==="word2"||p==="fixg"||p==="fixv"||p==="gbbw"||p==="vbbw";
 const isChoiceP=p=>p==="choice"||p==="sjt"||p==="gbb"||p==="vbb"||p==="dfb"||p==="vdc1"||p==="vdc2"||p==="vdm1"||p==="vdm2"||p==="vdm3"||p==="vdt1"||p==="vdt2"||p==="vmc"||p==="vmcr"||p==="dtv";
 const timedSec=p=>(C&&C.timed&&+C.timed[p])||0;   // ⏱ 시간제 객관식: 한 문제 N초, 고르면 바로 다음, 시간 지나면 오답
-const isClozeP=p=>p==="cloze"||p==="vdw1"||p==="vdw2"||p==="vds";   // 빈칸 쓰기형 (단어 동형 주관식·스페셜 포함)
+const isClozeP=p=>p==="cloze"||p==="vdw1"||p==="vdw2"||p==="vds"||p==="rcl";   // 빈칸 쓰기형 (단어 동형 주관식·스페셜 포함)
 const isWsP=p=>p==="wsyn"||p==="dfa";   // 보기(A~T) 고르기 매칭
 /* ───── 올킬 심층 확인: 이미 풀어 온 시험을 '진짜 이해했는지'까지 묻기 ─────
    T/F: 영문 선지 중 F 2개(랜덤)만 '틀린 이유' 간단히 · 요약문: 고른 선지 단어의 우리말 뜻 · 함축: 밑줄 해석 (AI가 뜻이 통하면 인정)
@@ -1646,6 +1654,18 @@ function renderSetup(){
         ? `우리말만 보고 직접 씁니다 · 관사(a·the)와 사소한 철자 실수는 봐주고 <b>${ARR_PASS}점 이상이면 정답</b>`
         : "흩어진 토막을 끌어서 순서대로 맞춥니다 · 순서가 정확히 맞아야 정답"}</p>` : ""}
 
+    ${sel.part==="rcl" ? `
+    <div class="sec" style="margin:24px 0 10px"><h2>푸는 방식</h2>
+      <span class="note" style="font-size:12.5px;color:var(--ink-3)">언제든 바꿀 수 있어요</span></div>
+    <div class="seg-btn" id="rcl-mode">
+      <button data-rm="type"${S.rclMode!=="bank"?' class="on"':""}>직접 타이핑</button>
+      <button data-rm="bank"${S.rclMode==="bank"?' class="on"':""}>단어 끌어넣기</button>
+    </div>
+    <p style="margin:9px 2px 0;font-size:12.5px;color:var(--ink-3);line-height:1.6">
+      ${S.rclMode==="bank"
+        ? "그 문장 빈칸에 들어갈 단어가 <b>섞여서</b> 나와요 · 단어를 빈칸에 <b>끌어다 놓거나 눌러서</b> 채워요"
+        : "첫 글자·글자 수 힌트만 보고 빈칸을 <b>직접 써요</b> · 원형이 적힌 빈칸은 어법에 맞게 바꿔 쓰기"}</p>` : ""}
+
     ${oddAble(sel.part) ? `
     <div class="sec" style="margin:24px 0 10px"><h2>응시 범위</h2>
       <span class="note" style="font-size:12.5px;color:var(--ink-3)">통변형 · 올킬 · 단어(40개 이상) 공통</span></div>
@@ -1696,6 +1716,7 @@ const HOWTO={
  tf:"문장이 <b>하나씩</b> 나와요. 지문(아래 상자에서 스크롤)과 <b>일치하면 T</b>, 아니면 <b>F</b>를 누르면 다음 문장으로 넘어가요.",
  order:"주어진 글 다음에 이어질 순서대로 (A)(B)(C)를 <b>순서대로 탭</b>하세요. 다시 누르면 취소됩니다.",
  insert:"주어진 문장이 들어가기에 가장 적절한 <b>번호 자리</b>를 누릅니다.",
+ rcl:"우리말을 보고 <b>핵심 어법 자리 빈칸</b>을 채워요(빈칸 하나 = 한 단어). 첫 글자·글자 수 힌트가 있고, <b>원형</b>이 적힌 빈칸은 어법에 맞게 바꿔 씁니다. 위 <b>푸는 방식</b>에서 <b>직접 타이핑</b> / <b>단어 끌어넣기</b>를 고를 수 있어요.",
  arrange:"<b>토막 배열</b>은 흩어진 토막을 끌어서 순서대로 맞춥니다. <b>직접 타이핑</b>은 우리말만 보고 영어로 씁니다 — 관사(a·the)와 사소한 철자 실수는 봐주고, 문장마다 100점 만점으로 채점해 "+ARR_PASS+"점 이상이면 정답입니다. 타이핑에는 <b>힌트</b>가 붙어요 — 기본은 <b>핵심 단어</b>만 섞어서 보여주고, 문제 화면에서 <b>전체 토막</b>이나 <b>없음</b>으로 바꿀 수 있습니다. 위 <b>푸는 방식</b>은 언제든 바꿀 수 있어요.",
  twrite:"각 지문의 <b>주제문</b>을 새로 표현한 문장입니다. 흩어진 단어를 배열하고 <b>굵게 표시된 동사는 어형(시제·태·수일치·분사)을 바꿔</b> 완성하세요. "+ARR_PASS+"점 이상이고 어형 변형까지 맞아야 정답이며, 관사·사소한 철자는 봐줍니다.",
  cloze:"빈칸이 <b>하나씩</b> 나와요. <b>한국어 뜻과 첫 글자·글자 수 힌트</b>를 보고 직접 쓰고 Enter를 누르면 다음 빈칸으로 넘어가요. 철자가 정확해야 정답이고, <b>관사(a·an·the)는 빠뜨려도</b> 정답이에요.",
@@ -1718,6 +1739,9 @@ $("#setup-body").addEventListener("click",e=>{
   if(od){ S.odd=od.dataset.od==="1"; save(); renderSetup(); toast(S.odd?"🔢 홀수 번호만 풀어요":"모두 풀어요"); return; }
   const sh=e.target.closest("[data-sh]");
   if(sh){ S.shuffle=sh.dataset.sh==="1"; save(); renderSetup(); toast(S.shuffle?"🔀 문항 순서를 섞어서 풀어요":"원래 순서대로 풀어요"); return; }
+  const rm=e.target.closest("[data-rm]");
+  if(rm){ S.rclMode=rm.dataset.rm; save(); renderSetup();
+          toast(S.rclMode==="bank"?"단어 끌어넣기로 풉니다":"직접 타이핑으로 풉니다"); return; }
   const am=e.target.closest("[data-am]");
   if(am){ S.arrMode=am.dataset.am; save(); renderSetup();
           toast(S.arrMode==="type"?"직접 타이핑으로 풉니다":"토막 배열로 풉니다"); return; }
@@ -1936,7 +1960,7 @@ function renderQ(){
       <div class="scrollbox-lb"><span>지문</span><span>상자 안에서 스크롤</span></div>
       <div class="psg scrollbox" style="line-height:2.2">${html}</div>`;
   } else if(isClozeP(part)){
-    body=`${tag}<p class="q-stem">${stemOf("우리말 뜻과 힌트(첫 글자·글자 수)를 보고 빈칸에 들어갈 말을 쓰세요.")}</p>
+    body=`${tag}<p class="q-stem">${part==="rcl"?(S.rclMode==="bank"?"우리말을 보고 섞인 단어를 <b>빈칸에 끌어다 놓거나 눌러서</b> 채우세요. <b>원형</b>이 적힌 빈칸은 바뀐 형태를 골라요.":"우리말을 보고 <b>핵심 어법 자리 빈칸</b>을 쓰세요. <b>원형</b>이 적힌 빈칸은 어법에 맞게 바꿔 쓰기."):stemOf("우리말 뜻과 힌트(첫 글자·글자 수)를 보고 빈칸에 들어갈 말을 쓰세요.")}</p>
       ${it.src?`<p class="hint" style="margin-top:6px">${esc(it.src)}</p>`:""}
       ${it.ko?`<p class="ko" style="margin-top:12px;font-size:14.5px;font-weight:700;line-height:1.7">${esc(it.ko)}</p>`:""}
       <div id="skbox">${stepHTML(part,it,a)}</div>`;
@@ -2388,7 +2412,7 @@ function stepFillRight(p,it,a,k){   // 삭제한 밑줄은 정답으로 채워 �
   else if(p==="tf") a[k]=it.ans[k];
   else if(isClozeP(p)) a[k]=it.blanks[k].ans;
 }
-function stepHTML(p,it,a){ return isSegP(p)?skHTML(it,a):p==="tf"?tfStepHTML(it,a):czStepHTML(it,a); }
+function stepHTML(p,it,a){ return isSegP(p)?skHTML(it,a):p==="tf"?tfStepHTML(it,a):p==="rcl"?rclStepHTML(it,a):czStepHTML(it,a); }
 function stepDots(p,it,a,k,lab,state){
   const n=stepN(p,it), left=stepLeft(p,it,a);
   return `<div class="sk-head"><span>${stepWord(p)} <b>${k+1}</b> / ${n}</span><span>${left?`남은 ${stepWord(p)} ${left}개`:"모두 풀었어요"}</span></div>
@@ -2411,6 +2435,44 @@ function czHintHTML(b,k){
   const pat = b.hp ? `<span class="pat">${esc(b.hp)}</span>` : `<span class="pat">${esc(b.h)}${"_".repeat(Math.min(12,Math.max(2,(b.n||3)-1)))}</span> <span class="num">(${b.n}글자)</span>`;
   return `<div class="cz-hint"><b>(${k+1})</b> 「${esc(b.ko||"")}」${b.syn?`<br>유의어 ▸ ${esc(b.syn)}`:""}<br>첫 글자 ▸ ${pat}</div>`;
 }
+/* 🧠 인출 빈칸(rcl): 한 문장 전체 + 지금 빈칸 강조 · 직접 타이핑 / 단어 끌어넣기(섞인 정답 단어를 빈칸에 끌어다 놓거나 눌러서) */
+const rclBank = it => { const k="_bank"; if(!it[k]){ const w=it.blanks.map(b=>b.ans); for(let i=w.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [w[i],w[j]]=[w[j],w[i]]; } Object.defineProperty(it,k,{value:w,enumerable:false,writable:true}); } return it[k]; };
+function rclUsed(bank,a){ const left={}; a.forEach(v=>{ v=String(v||"").trim(); if(v) left[v]=(left[v]||0)+1; });
+  return bank.map(w=>{ if(left[w]>0){ left[w]--; return true; } return false; }); }
+function rclStepHTML(it,a){
+  const k=Math.min(skCur(), it.blanks.length-1), b=it.blanks[k], bank=S.rclMode==="bank";
+  const sent=esc(it.text).replace(/«(\d+)»/g,(m,d)=>{ const j=+d-1, v=String(a[j]||"").trim(), bj=it.blanks[j];
+    return `<span class="cz-blank rcl-b${j===k?" cur":v?" fill":""}" data-skgo="${j}" data-rdrop="${j}">${v?esc(v):`<span class="rcl-h">${esc(bj.h)}${"_".repeat(Math.max(1,(bj.n||2)-1))}</span>`}${bj.v?`<sub class="rcl-v">(${esc(bj.v)})</sub>`:""}</span>`; });
+  const pat=`<span class="pat">${esc(b.h)}${"_".repeat(Math.max(1,(b.n||2)-1))}</span> <span class="num">(${b.n}글자)</span>`;
+  const used=bank?rclUsed(rclBank(it),a):[];
+  return stepDots("rcl",it,a,k,i=>i+1,i=>String(a[i]||"").trim()?" o":"")
+    +`<div class="psg sk-ctx rcl-sent">${sent}</div>
+    <div class="cz-hint"><b>빈칸 (${k+1})</b> 첫 글자 ▸ ${pat}${b.v?`<br>원형 ▸ <b>${esc(b.v)}</b> → 어법에 맞게 바꾸기`:""}</div>
+    ${bank
+      ? `<div class="pool rcl-pool">${rclBank(it).map((w,j)=>`<button class="tok${used[j]?" used":""}" data-rbk="${j}">${esc(w)}</button>`).join("")}</div>
+         <p class="bld-tip">단어를 <b>빈칸으로 끌어다 놓거나</b>, 누르면 <b>지금 빈칸(${k+1})</b>에 들어가요 · 빈칸을 누르면 그 빈칸으로 옮겨가요${String(a[k]||"").trim()?` · <button data-rclr="${k}" style="color:var(--accent);font-weight:700">빈칸 (${k+1}) 비우기</button>`:""}</p>`
+      : `<div class="cz-step"><input id="czin" class="cz-in" data-cz="${k}" value="${esc(a[k]||"")}" placeholder="(${k+1}) ${b.v?"알맞은 형태로":"한 단어"}" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="next"></div>`}
+    ${stepNav("rcl",it,k)}`;
+}
+function rclPut(k,w){ const a=Q.ans[Q.i]; skCur(); a[k]=w;
+  const nx=a.findIndex((x,i)=>i>k&&!String(x||"").trim()), nx0=a.findIndex(x=>!String(x||"").trim());
+  Q.sk[Q.i]=nx>=0?nx:nx0>=0?nx0:k; skRender(false); }
+let RDG=null;   // 단어 끌어넣기 드래그
+document.addEventListener("pointerdown",e=>{ const t=e.target.closest&&e.target.closest("[data-rbk]"); if(!t||!Q||Q.pl[Q.i]!=="rcl") return;
+  RDG={t, j:+t.dataset.rbk, x:e.clientX, y:e.clientY, g:null}; });
+document.addEventListener("pointermove",e=>{ if(!RDG) return;
+  if(!RDG.g){ if(Math.hypot(e.clientX-RDG.x,e.clientY-RDG.y)<8) return;
+    const g=RDG.t.cloneNode(true); g.className="tok rcl-ghost"; document.body.appendChild(g); RDG.g=g; RDG.t.style.opacity=".35"; }
+  e.preventDefault(); RDG.g.style.left=e.clientX+"px"; RDG.g.style.top=e.clientY+"px";
+  document.querySelectorAll(".rcl-b.over").forEach(x=>x.classList.remove("over"));
+  const el=document.elementFromPoint(e.clientX,e.clientY), d=el&&el.closest("[data-rdrop]"); if(d) d.classList.add("over"); },{passive:false});
+document.addEventListener("pointerup",e=>{ if(!RDG) return; const r=RDG; RDG=null;
+  if(!r.g) return;   // 짧게 누름 = click 처리
+  r.g.remove(); r.t.style.opacity="";
+  const el=document.elementFromPoint(e.clientX,e.clientY), d=el&&el.closest("[data-rdrop]");
+  r.t.dataset.dragged="1"; setTimeout(()=>{ delete r.t.dataset.dragged; },0);
+  if(d) rclPut(+d.dataset.rdrop, rclBank(Q.items[Q.i])[r.j]); else document.querySelectorAll(".rcl-b.over").forEach(x=>x.classList.remove("over")); });
+document.addEventListener("pointercancel",()=>{ if(RDG&&RDG.g){ RDG.g.remove(); RDG.t.style.opacity=""; } RDG=null; });
 function czStepHTML(it,a){
   const k=Math.min(skCur(), it.blanks.length-1), b=it.blanks[k];
   const sents=String(it.text).split(/(?=[❶-❿⓫-⓴])/).map(x=>x.trim()).filter(Boolean);
@@ -2495,6 +2557,10 @@ $("#quiz-body").addEventListener("click",e=>{
       return; }
     wrongDel(p, key); (Q.del ||= {})[Q.i]=true; toast("오답노트에서 삭제했어요");
     renderQ(); return; }
+  const rbk=e.target.closest("[data-rbk]");
+  if(rbk){ if(rbk.dataset.dragged) return; rclPut(skCur(), rclBank(it)[+rbk.dataset.rbk]); return; }
+  const rclr=e.target.closest("[data-rclr]");
+  if(rclr){ a[+rclr.dataset.rclr]=""; skRender(false); return; }
   const skg=e.target.closest("[data-skgo]");
   if(skg){ e.preventDefault(); skGo(+skg.dataset.skgo); return; }
   const sko=e.target.closest("[data-skox]");
