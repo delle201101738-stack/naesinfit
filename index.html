@@ -1303,7 +1303,7 @@ function stCards(part){ const L=[], lab=reShort(labelOf(part),part), items=(C[pa
       R.forEach(({r,j})=>card(`문장 ${r.n} · 정답 ${r.ans}${bad.includes(j)?" · ❗ 내가 틀린 문장":""}`, r.en, r.ans==="X"?`${r.wrong} → ${r.fix.slice(0,3).join(" / ")}`:"맞는 문장 (O)", "💡 "+r.ex, bad.includes(j)?1:0)); } }
   return L; }
 let STV=null;
-function stOpen(part){ const L=stCards(part); if(!L.length){ startRe(part); return; }
+function stOpen(part){ if(dtLocked()){ toast(dtLockMsg(),3200); return; } if(C&&C.allInOne&&!C.lvl&&!dtTaken()){ toast("본 시험을 먼저 봐야 공부 카드가 열려요",2600); return; } const L=stCards(part); if(!L.length){ startRe(part); return; }
   L.push({k:"끝", h:"다 봤어요 👏", b:"이제 재시를 보러 가요.\n"+(reAll(part)?"전부 맞혀야 통과예요.":"")+(part==="dtv"?"\n틀린 단어는 5번씩 쓰면 통과로 인정돼요.":""), end:1});
   STV={part, L, i:0};
   let el=document.getElementById("study"); if(!el){ el=document.createElement("div"); el.id="study"; document.body.appendChild(el);
@@ -1746,8 +1746,15 @@ function shuffleTF(it){   // T/F 문장 순서 섞기 — _map으로 원래 번�
   const base=it._map||it.st.map((_,i)=>i), idx=shuffleArr(it.st.map((_,i)=>i));
   return Object.assign(subTF(it, idx), {_map:idx.map(i=>base[i])});
 }
+/* 🔒 데일리테스트 본 시험은 반마다 처음 여는 시각(index.json 단원 open {"예비고1 화목":"2026-12-03T18:00:00+09:00", …}) 전에는 잠김, 그 뒤로는 계속 열림. 서버 시각 기준(기기 시계 바꿔도 안 열림). open 없는 단원은 잠금 없음 */
+let SRVOFF=0;
+const dtOpenAt = () => { const o=UNIT&&UNIT.open; if(!o) return 0; const n=(S.cls&&S.cls.name)||""; const v=o[n]||Object.values(o).sort().pop(); return Date.parse(v)||0; };
+const dtTaken = () => livePARTS().some(p=>bestOf()[p.id]);
+const dtLocked = () => { if(!(C&&C.allInOne&&!C.lvl&&UNIT&&/^dt/.test(UNIT.id))) return false; const t=dtOpenAt(); return !!t && Date.now()+SRVOFF<t && !dtTaken(); };
+const dtLockMsg = () => { const k=new Date(dtOpenAt()+9*3600e3); return `🔒 이 데일리테스트는 ${k.getUTCMonth()+1}월 ${k.getUTCDate()}일(${"일월화수목금토"[k.getUTCDay()]}) 오후 ${k.getUTCHours()>12?k.getUTCHours()-12:k.getUTCHours()}시${k.getUTCMinutes()?" "+k.getUTCMinutes()+"분":" 정각"}부터 열려요`; };
 function startQuiz(opts){
   opts=opts||{};
+  if(!opts.review && dtLocked()){ toast(dtLockMsg(),3200); return; }
   { const k=rsKey(opts), sv=rsAll()[k];
     if(sv && (opts.review || opts.re || sv.scope===sel.scope)){
       if(confirm(`풀다 만 시험이 있어요 (${sv.n}문제 중 ${sv.i+1}번째에서 멈춤).\n이어서 풀까요?\n\n[취소]를 누르면 처음부터 새로 풀어요.`)){ rsResume(k); return; }
@@ -1842,6 +1849,7 @@ function rsSave(){ if(!Q||Q.detail||!Q.rk||!rsTouched()) return;
   rsPut(o); }
 function rsDel(k){ const o=rsAll(); if(o[k]){ delete o[k]; rsPut(o); } }
 function rsResume(k){ const sv=rsAll()[k]; if(!sv) return false;
+  if(!sv.review && dtLocked()){ toast(dtLockMsg(),3200); return true; }
   clearInterval(Q&&Q.timer);
   Q=Object.assign({review:!!sv.review, all:sv.part==="all", part:sv.part, t0:Date.now()-(sv.el||0), rk:k, scope:sv.scope}, sv.q);
   Q.cur ||= Q.items.map(()=>0); Q.bd ||= Q.items.map(()=>[]); Q.af ||= {}; Q.notes ||= Q.items.map(()=>({why:"",voc:""}));
@@ -3442,6 +3450,7 @@ const curRangeSchool = () => { if(S.rsch==="*") return ""; const n=S.rsch||(S.cl
 async function loadUnit(u){
   const r=await fetch(u.file,{cache:"no-store"});
   if(!r.ok) throw new Error("교재 내용을 불러오지 못했습니다");
+  { const sd=Date.parse(r.headers.get("date")||""); if(sd) SRVOFF=sd-Date.now(); }
   C=await r.json(); UNIT=u;
   try{localStorage.setItem(UKEY,u.id);}catch(e){}
   if(C&&C.allInOne) await syncDtServer(u.id).catch(()=>{});
