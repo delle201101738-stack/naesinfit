@@ -160,9 +160,10 @@
       "gbb": 4,
       "vbbw": 22,
       "vbb": 9,
-      "arrange": 20
+      "arrange": 20,
+      "rcl": 80
      },
-     "total": 382,
+     "total": 462,
      "labels": {
       "word": "통변형 ① 기본 O·X 고치기",
       "word2": "통변형 ② 심화 O·X 고치기",
@@ -174,7 +175,8 @@
       "wsyn": "단어 TEST ② 유의어 매칭",
       "wdef": "단어 TEST ③ 영영 → 표제어·유의어",
       "dfa": "영영풀이 시험지 Part A 매칭",
-      "dfb": "영영풀이 시험지 Part B 옳지 않은 연결"
+      "dfb": "영영풀이 시험지 Part B 옳지 않은 연결",
+      "rcl": "인출 TEST ① 핵심 어법 빈칸"
      }
     },
     {
