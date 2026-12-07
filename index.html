@@ -1773,10 +1773,15 @@ function shuffleTF(it){   // T/F 문장 순서 섞기 — _map으로 원래 번�
 }
 /* 🔒 데일리테스트 본 시험은 반마다 처음 여는 시각(index.json 단원 open {"예비고1 화목":"2026-12-03T18:00:00+09:00", …}) 전에는 잠김, 그 뒤로는 계속 열림. 서버 시각 기준(기기 시계 바꿔도 안 열림). open 없는 단원은 잠금 없음 */
 let SRVOFF=0;
-const dtOpenAt = () => { const o=UNIT&&UNIT.open; if(!o) return 0; const n=(S.cls&&S.cls.name)||""; const v=o[n]||Object.values(o).sort().pop(); return Date.parse(v)||0; };
+let SRVCLS=[];   // 서버 명단(hw_members)에 있는 내 반 이름 — 기기에 저장된 반 이름이 옛것·다른 반이어도 잠금이 잘못 걸리지 않게
+const dtOpenNames = () => { const o=(UNIT&&UNIT.open)||{}; const cur=S.cls&&(CLASSES||[]).find(c=>+c.id===+S.cls.id);
+  return [...new Set([cur&&cur.name, S.cls&&S.cls.name, ...SRVCLS])].filter(n=>n&&o[n]).sort((a,b)=>(Date.parse(o[a])||0)-(Date.parse(o[b])||0)); };
+/* 여는 시각 = 내 반(기기 반 id로 찾은 지금 이름 · 기기 저장 이름 · 서버 명단 반) 중 가장 이른 시각, 반을 못 찾으면 가장 이른 시각(잘못 잠기는 것보다 낫게) */
+const dtOpenAt = () => { const o=UNIT&&UNIT.open; if(!o) return 0; const ns=dtOpenNames();
+  const ts=(ns.length?ns.map(n=>o[n]):Object.values(o)).map(v=>Date.parse(v)||0).filter(Boolean); return ts.length?Math.min(...ts):0; };
 const dtTaken = () => livePARTS().some(p=>bestOf()[p.id]);
 const dtLocked = () => { if(!(C&&C.allInOne&&!C.lvl&&UNIT&&/^dt/.test(UNIT.id))) return false; const t=dtOpenAt(); return !!t && Date.now()+SRVOFF<t && !dtTaken(); };
-const dtLockMsg = () => { const k=new Date(dtOpenAt()+9*3600e3); return `🔒 이 데일리테스트는 ${k.getUTCMonth()+1}월 ${k.getUTCDate()}일(${"일월화수목금토"[k.getUTCDay()]}) 오후 ${k.getUTCHours()>12?k.getUTCHours()-12:k.getUTCHours()}시${k.getUTCMinutes()?" "+k.getUTCMinutes()+"분":" 정각"}부터 열려요`; };
+const dtLockMsg = () => { const k=new Date(dtOpenAt()+9*3600e3); return `🔒 이 데일리테스트는 ${k.getUTCMonth()+1}월 ${k.getUTCDate()}일(${"일월화수목금토"[k.getUTCDay()]}) 오후 ${k.getUTCHours()>12?k.getUTCHours()-12:k.getUTCHours()}시${k.getUTCMinutes()?" "+k.getUTCMinutes()+"분":" 정각"}부터 열려요${dtOpenNames()[0]?" ("+dtOpenNames()[0]+")":""}`; };
 function startQuiz(opts){
   opts=opts||{};
   if(!opts.review && dtLocked()){ toast(dtLockMsg(),3200); return; }
@@ -3521,7 +3526,11 @@ async function loadUnit(u){
   C=await r.json(); UNIT=u;
   try{localStorage.setItem(UKEY,u.id);}catch(e){}
   if(C&&C.allInOne) await syncDtServer(u.id).catch(()=>{});
+  if(C&&C.allInOne&&u.open&&S.name) await loadSrvCls().catch(()=>{});
 }
+async function loadSrvCls(){ const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),4000);
+  try{ const j=await (await fetch(`api/mine?dtrank=1&student=${encodeURIComponent(S.name)}`,{cache:"no-store",signal:ctl.signal})).json();
+    SRVCLS=[...new Set((j.dt||[]).map(x=>x.cls).filter(Boolean))]; }finally{ clearTimeout(tm); } }
 /* 데일리테스트: 선생님이 서버에서 다시 채점(점수 올림)한 기록을 학생 기기에도 반영 — 최고 점수·재시 통과 */
 async function syncDtServer(uid){
   if(!S.name) return; const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),4000);
