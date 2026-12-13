@@ -174,6 +174,10 @@ details.tplbox>summary span{font-weight:600;font-size:12px;color:var(--ink-3);ma
 .gc.part{background:var(--warn-soft);color:var(--warn);border:1.5px solid transparent}
 .gc.none{background:var(--no-soft);color:var(--no);border:1.5px solid transparent}
 .gc.skip{background:var(--surface-3);color:var(--ink-3);border:1.5px solid transparent}
+.gnote{width:100%;min-width:220px;padding:6px 8px;border-radius:8px;border:1.5px solid var(--accent);background:var(--surface);font-size:12.5px;line-height:1.5;resize:vertical;font-family:inherit}
+td.gnc{min-width:240px;vertical-align:top} th.gnh{min-width:240px}
+.gnw{margin-top:8px} .gnw b{display:block;font-size:12px;color:var(--accent);margin-bottom:4px}
+.gmo{display:block;margin-top:4px;font-size:10.5px;color:var(--ink-3);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gm{width:100%;margin-top:5px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:11.5px}
 .rr,.cc{font-family:'Archivo',sans-serif;font-size:12.5px;text-align:center;white-space:nowrap;color:var(--ink-3)}
 .rr b,.cc b{color:var(--ink);font-size:14px} .rr.all b{color:var(--ok)}
@@ -512,6 +516,13 @@ function gridItems(items){
   if(GR.mode==="7"){ const from=new Date(Date.now()+9*3600e3-6*864e5).toISOString().slice(0,10); return its.filter(i=>i.day>=from); }
   return its.slice(-12);
 }
+/* 📝 숙제 총평 — 반·날짜·학생마다 한 칸 (예전 숙제별 메모 대신) · 날짜 = '하루'면 그날, 아니면 표에서 가장 최근 숙제 날 */
+function noteDay(cols){ if(GR.mode==="day") return GR.day; const ds=cols.map(i=>i.day).sort(); return ds[ds.length-1]||today(); }
+function hwNote(s, d){ const r=(DB.hwnotes||[]).find(x=>+x.class_id===CUR&&x.day===d&&x.student===s); return r?r.note:""; }
+async function setHwNote(s, d, note){
+  await api({action:"hwnote.set",class_id:CUR,day:d,student:s,note});
+  DB.hwnotes=(DB.hwnotes||[]).filter(x=>!(+x.class_id===CUR&&x.day===d&&x.student===s));
+  if(note.trim()) DB.hwnotes.push({class_id:CUR,day:d,student:s,note:note.trim()}); }
 function gridHTML(mem, items, chk){
   const cols=gridItems(items);
   const head=`<div class="sec"><h2>한 번에 검사 (표)</h2><span class="note">칸을 누를 때마다 ✅완료 → 🟡일부 → ❌안 함 → ➖면제 → 미검사 · 바로 저장</span></div>${sheetBar()}
@@ -525,19 +536,22 @@ function gridHTML(mem, items, chk){
   if(!cols.length) return head+`<div class="card empty" style="padding:24px">이 기간에 낸 숙제가 없어요 · 위 '숙제 내기'에서 여러 개를 한 번에 낼 수 있어요</div>`;
   const cell=(it,s)=>{ const k=chk[it.id+"|"+s]||{}, st=k.status||"";
     return `<td class="gcell"><button class="gc ${st}" data-gc="${it.id}" data-gs="${esc(s)}" title="${k.auto?"🔗 앱 기록으로 자동 검사 · 누르면 직접 검사로 바뀌어요":ST[st]||"미검사"}">${ICON[st]}<span>${ST[st]||""}${k.auto?" 🔗":""}</span></button>
-      ${msBtns(it,s,k)}<input class="gm" data-gm="${it.id}" data-gs="${esc(s)}" placeholder="메모" value="${esc(k.memo||"")}"></td>`; };
+      ${msBtns(it,s,k)}${k.memo&&!k.auto?`<small class="gmo" title="예전 숙제별 메모">${esc(k.memo)}</small>`:""}</td>`; };
+  const nd=noteDay(cols), nh=`📝 총평 · ${fmtD(nd)}`;
+  const ncell=s=>`<textarea class="gnote" data-gn="${esc(s)}" data-gnd="${nd}" rows="3" placeholder="${esc(s)} 숙제 총평 (예: 어법 오답 정리 미흡, 단어 셀프테스트 꼼꼼함 · 학부모 리포트에 나가요)">${esc(hwNote(s,nd))}</textarea>`;
   if(NARROW()) return head+`<div class="mcards">${mem.map(s=>`<div class="mcard"><div class="mh"><b>${esc(s)}</b><span data-bell="${esc(s)}"></span><span class="rr" data-rr="${esc(s)}"></span></div>
       ${cols.map(it=>{ const k=chk[it.id+"|"+s]||{}, st=k.status||"";
         return `<div class="mi"><span style="flex:1;min-width:0">${fmtD(it.day).replace(/ \(.\)/,"")} · <b data-tedit="${it.id}" style="font-weight:600">${esc(it.title)}<i class="pen">✏️</i></b>${msRows(it,s,k)}</span><button class="gc ${st}" data-gc="${it.id}" data-gs="${esc(s)}">${ICON[st]}<span>${ST[st]||"미검사"}</span></button></div>`; }).join("")}
+      <div class="gnw"><b>${nh}</b>${ncell(s)}</div>
       <div class="row" style="margin-top:8px;gap:6px"><a class="btn sm" href="report?student=${encodeURIComponent(s)}${GR.mode==="day"?`&day=${GR.day}`:""}" target="_blank" rel="noopener">리포트</a><button class="btn sm" data-tcopy="${esc(s)}" data-tday="${GR.mode==="day"?GR.day:""}">학부모 링크 복사</button></div></div>`).join("")}
     </div><div hidden>${cols.map(it=>`<span data-cc="${it.id}"></span>`).join("")}</div>
     <div class="row" style="margin-top:10px">${cols.filter(it=>!it.link).map(it=>`<button class="btn sm" data-gall="${it.id}">${esc(it.title.slice(0,12))} · 미검사 → 완료</button>`).join("")}</div>`;
   return head+`<div class="card scroll"><table class="grid">
     <thead><tr><th class="stk">학생</th>${cols.map(it=>`<th class="gh${msOf(it).length?" wide":""}"><span class="gd">${fmtD(it.day)}</span><b data-tedit="${it.id}" title="눌러서 제목 고치기${it.memo?" · "+esc(it.memo):""}">${esc(it.title)}<i class="pen">✏️</i></b>${msOf(it).length?`<span class="ghm">${msOf(it).map((x,i)=>`<i>${CIRC[i]} ${esc(x)}</i>`).join("")}</span>`:""}${it.link?`<span style="display:block;font-size:11px;color:var(--accent);font-weight:700">🔗 자동 검사 · ${(typeof it.link==="string"?JSON.parse(it.link):it.link).min||80}점↑</span>`:""}
-      ${it.link?"":`<button class="gall" data-gall="${it.id}">미검사 → 완료</button>`}<button class="gall" data-del="${it.id}" style="color:var(--no)">🗑 삭제</button></th>`).join("")}<th class="gh">완료</th></tr></thead>
+      ${it.link?"":`<button class="gall" data-gall="${it.id}">미검사 → 완료</button>`}<button class="gall" data-del="${it.id}" style="color:var(--no)">🗑 삭제</button></th>`).join("")}<th class="gh">완료</th><th class="gh gnh">${nh}<span class="ghm"><i>학생마다 한 칸 · 학부모 리포트에 나가요</i></span></th></tr></thead>
     <tbody>${mem.map(s=>`<tr><td class="stk"><b>${esc(s)}</b><span data-bell="${esc(s)}"></span><a href="report?student=${encodeURIComponent(s)}${GR.mode==="day"?`&day=${GR.day}`:""}" target="_blank" rel="noopener">리포트</a><button class="cpy" data-tcopy="${esc(s)}" data-tday="${GR.mode==="day"?GR.day:""}">학부모 링크 복사</button></td>
-      ${cols.map(it=>cell(it,s)).join("")}<td class="rr" data-rr="${esc(s)}"></td></tr>`).join("")}</tbody>
-    <tfoot><tr><td class="stk">완료</td>${cols.map(it=>`<td class="cc" data-cc="${it.id}"></td>`).join("")}<td></td></tr></tfoot>
+      ${cols.map(it=>cell(it,s)).join("")}<td class="rr" data-rr="${esc(s)}"></td><td class="gnc">${ncell(s)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td class="stk">완료</td>${cols.map(it=>`<td class="cc" data-cc="${it.id}"></td>`).join("")}<td></td><td></td></tr></tfoot>
   </table></div>`;
 }
 function gridStats(){
@@ -1310,6 +1324,7 @@ document.addEventListener("change",async e=>{
     try{ await setAtt(s, cur?cur.status:"etc", amI.value.trim()); if(!cur) render(); toast(cur?"메모 저장":"메모 저장 · 상태는 📝기타로 표시했어요"); }catch(err){ alert(err.message); } return; }
   if(e.target.id==="v-day"){ VD=e.target.value||today(); render(); return; }
   if(e.target.id==="g-day"){ GR.day=e.target.value||today(); render(); return; }
+  const gni=e.target.closest&&e.target.closest("[data-gn]"); if(gni){ try{ await setHwNote(gni.dataset.gn, gni.dataset.gnd, gni.value); toast(gni.value.trim()?"총평 저장":"총평을 지웠어요"); }catch(err){ alert(err.message); } return; }
   const gmi=e.target.closest("[data-gm]"); if(gmi){ const it=gmi.dataset.gm, st=gmi.dataset.gs, cur=DB.checks.find(k=>+k.item_id===+it&&k.student===st);
     if(!cur){ if(!gmi.value.trim()) return; try{ await setCheck(it,st,"part",gmi.value); toast("메모 저장 · 상태는 🟡일부로 표시했어요 (칸을 눌러 바꾸세요)"); render(); }catch(err){ alert(err.message); } return; }
     try{ await setCheck(it,st,cur.status,gmi.value); toast("메모 저장"); }catch(err){ alert(err.message); } return; } const row=e.target.closest(".ck"); if(row && (e.target.classList.contains("sc")||e.target.classList.contains("mm"))) saveCheck(row); });

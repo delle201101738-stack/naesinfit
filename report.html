@@ -246,6 +246,8 @@ details.more[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px
 .hbar i{display:block;height:100%;border-radius:5px;background:var(--ink-3)}
 .hbig.ok .hbar i{background:var(--ok)} .hbig.warn .hbar i{background:var(--warn)} .hbig.no .hbar i{background:var(--no)}
 .hbt small{font-size:11.5px;color:var(--ink-2)}
+.hnote{border:1.5px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.7}
+.hnote b{color:var(--accent);display:block;margin-bottom:2px} .hnote p{margin:0;color:var(--ink)}
 .hredo{border:1.5px solid var(--no);background:var(--no-soft);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:12.5px;line-height:1.7}
 .hredo b{color:var(--no);display:block;margin-bottom:2px} .hredo span{color:var(--ink-2)}
 .hwc .hsum{background:var(--surface-2);border-radius:11px;padding:9px 12px;font-size:12.5px;margin-bottom:4px}
@@ -564,6 +566,7 @@ function hwBlock(HW, day, TD){
         <small>${TD} 숙제 완료율 ${pct!==null?pct+"%":"—"}${un&&chk.length?` (검사한 ${chk.length}개 기준 · ${un}개는 검사 전)`:""}${rp!==null?` · 최근 숙제 ${rec.length}개 완료율 <b>${rp}%</b>`:""}</small></div>
     </div>`:`<div class="hsum">${TD} 검사한 숙제 없음${rp!==null?` · 최근 숙제 완료율 <b>${rp}%</b> <small>(${fmtNR(rd)}/${rec.length})</small>`:""}</div>`}
     ${miss.length?`<div class="hredo"><b>📌 다음 수업 전까지 마무리할 숙제 ${miss.length}개</b>${miss.map(h=>`<div>${h.status==="part"?"🟡":"❌"} ${esc(h.title)}${h.cmemo?` <span>— ${esc(h.cmemo)}</span>`:""}</div>`).join("")}</div>`:""}
+    ${(()=>{ const hn=((LASTD&&LASTD.hwn)||[]).filter(x=>x.day===day&&x.note); return hn.length?`<div class="hnote"><b>📝 숙제 총평</b>${hn.map(x=>`<p>${esc(x.note).replace(/\n/g,"<br>")}</p>`).join("")}</div>`:""; })()}
     ${todays.map(item).join("")}
     ${hser.length>=2?`<div class="hh">학습일별 숙제 완료율${hprv?` · 지난 학습일보다 ${hcur.p-hprv.p>0?`<span class="up">▲ ${hcur.p-hprv.p}점</span>`:hcur.p-hprv.p<0?`<span class="down">▼ ${hprv.p-hcur.p}점</span>`:"그대로"}`:""}</div>
       <div class="hgr">${hser.map(x=>`<div class="hgc${x.d===day?" cur":""}"><em>${x.p}%</em><i style="height:${Math.max(4,x.p*0.56)}px"></i><span>${x.d.slice(5).replace("-",".")}</span></div>`).join("")}</div>`:""}
