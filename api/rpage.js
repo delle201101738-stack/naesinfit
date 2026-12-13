@@ -51,6 +51,7 @@ async function build(student, dayQ, range) {
   const klass = await sql`select c.name, c.exam_date, c.exam_name from hw_members m join hw_classes c on c.id = m.class_id where m.student = ${student}`;
   const notes = await sql`select day, kind, headline, note from report_notes where student = ${student}`;
   const att = await sql`select day, status, memo from hw_attend where student = ${student} order by day desc limit 200`;
+  const hwn = await sql`select day, note from hw_notes where student = ${student} order by day desc limit 120`.catch(() => []);   // 📝 숙제 검사 총평
   const ATT = { on: "✅ 정시 출석", late: "⏰ 지각", absent: "❌ 결석", etc: "📝 기타" };
   const attTxt = d => { const a = att.find(x => x.day === d); return a ? ATT[a.status] + (a.memo ? ` (${esc(a.memo)})` : "") : ""; };
   const today = kday(Date.now());
@@ -156,6 +157,7 @@ async function build(student, dayQ, range) {
       L.push(`<h2>숙제</h2><ul>`);
       S.hw.forEach(h => L.push(`<li>${ST[h.status] || "⏺ 검사 전"} — ${esc(h.title)}${h.score != null ? ` · ${h.score}점` : ""}${msTxt(h)}${h.cmemo ? ` · 선생님 메모: ${esc(h.cmemo)}` : ""}</li>`));
       L.push(`</ul>`);
+      const hn = hwn.find(x => x.day === day); if (hn) L.push(`<p><b>📝 숙제 총평</b> ${esc(hn.note).replace(/\n/g, "<br>")}</p>`);
     }
     if (S.tests.length) {
       L.push(`<h2>시험 결과</h2><table border="1" cellpadding="4"><tr><th>시험</th><th>맞힌 수</th><th>정답률</th><th>반평균</th></tr>`);

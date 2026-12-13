@@ -7,18 +7,20 @@ const STATUS = new Set(["done", "part", "none", "skip"]);
 
 async function snapshot() {
   await syncAuto().catch(e => console.error("[hw auto]", e));
-  const [classes, members, items, checks, students, views, attend] = await Promise.all([
+  await sql`create table if not exists hw_notes (class_id bigint not null, day text not null, student text not null, note text not null default '', updated_at timestamptz not null default now(), primary key (class_id, day, student))`;
+  const [classes, members, items, checks, students, views, attend, hwnotes] = await Promise.all([
     sql`select id, name, created_at, exam_date, exam_name, units from hw_classes order by right(name, 1), name`,
     sql`select class_id, student, focus from hw_members order by student`,
     sql`select id, class_id, day, title, memo, created_at, link, missions from hw_items order by day desc, id desc limit 1500`,
     sql`select item_id, student, status, score, memo, checked_at, auto, ms from hw_checks`,
     sql`select student, count(*)::int as n, max(created_at) as last, max(class_name) as cls from attempts group by student order by student`,
     sql`select student, day, first_at, last_at, n from report_views where last_at > now() - interval '60 days'`,
-    sql`select class_id, day, student, status, memo from hw_attend where day >= to_char(now() - interval '120 days', 'YYYY-MM-DD')`
+    sql`select class_id, day, student, status, memo from hw_attend where day >= to_char(now() - interval '120 days', 'YYYY-MM-DD')`,
+    sql`select class_id, day, student, note from hw_notes where day >= to_char(now() - interval '120 days', 'YYYY-MM-DD')`
   ]);
   const [tp] = await sql`select v from hw_meta where k = 'mission_tpl'`;
   let tpl = null; try { tpl = tp ? JSON.parse(tp.v) : null; } catch (e) { tpl = null; }
-  return { ok: true, classes, members, items, checks, students: students.map(r => r.student), stu: students, views, attend, tpl };
+  return { ok: true, classes, members, items, checks, students: students.map(r => r.student), stu: students, views, attend, hwnotes, tpl };
 }
 
 const cleanLink = v => { if (!v || typeof v !== "object") return null;
@@ -164,6 +166,15 @@ export default async function handler(req, res) {
         if (b.reset) await sql`delete from hw_meta where k = 'mission_tpl'`;
         else { const t = cleanTpl(b.tpl); if (!t.length) return res.status(400).json({ error: "템플릿이 비었어요" });
           await sql`insert into hw_meta (k, v) values ('mission_tpl', ${JSON.stringify(t)}) on conflict (k) do update set v = excluded.v`; }
+        break;
+      }
+      case "hwnote.set": {      // 📝 숙제 검사 총평 — 반·날짜·학생마다 하나 (비우면 지움) · 학부모 리포트에 나감
+        const cid = Number(b.class_id) || 0, day = DAY(b.day), st = S(b.student, 20), note = String(b.note || "").trim().slice(0, 2000);
+        if (!cid || !day || !st) return res.status(400).json({ error: "반·날짜·학생이 없습니다" });
+        await sql`create table if not exists hw_notes (class_id bigint not null, day text not null, student text not null, note text not null default '', updated_at timestamptz not null default now(), primary key (class_id, day, student))`;
+        if (!note) await sql`delete from hw_notes where class_id = ${cid} and day = ${day} and student = ${st}`;
+        else await sql`insert into hw_notes (class_id, day, student, note, updated_at) values (${cid}, ${day}, ${st}, ${note}, now())
+                       on conflict (class_id, day, student) do update set note = excluded.note, updated_at = now()`;
         break;
       }
       case "attend.set": {      // 출결 한 명 (status 비우면 지움)

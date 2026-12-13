@@ -69,6 +69,7 @@ export default async function handler(req, res) {
     const klass = await sql`select c.id, c.name, c.exam_date, c.exam_name from hw_members m join hw_classes c on c.id = m.class_id where m.student = ${student}`;
     const att = await sql`select a.day, a.status, a.memo, c.name as class_name from hw_attend a join hw_classes c on c.id = a.class_id
                           where a.student = ${student} order by a.day desc limit 200`;
+    const hwn = await sql`select n.day, n.note, c.name as class_name from hw_notes n join hw_classes c on c.id = n.class_id where n.student = ${student} order by n.day desc limit 120`.catch(() => []);   // 📝 숙제 검사 총평
     const dts = await dtStand(student).catch(e => { console.error("[report dt]", e); return []; });   // 📝 데일리테스트 총점·반 석차 누적
     // 📋 레벨테스트(lv01) 온라인 응시자 점수 분포 (이름 없이 총점만) — 이 학생이 봤을 때만
     let lvl = null;
@@ -78,7 +79,7 @@ export default async function handler(req, res) {
           where unit_id = 'lv01' and scope = '전체 한 번에' order by student, part, created_at asc) x group by student`.catch(() => []);
       lvl = L.map(x => ({ s: +x.s, me: x.student === student ? 1 : 0 }));
     }
-    const extra = { notes, klass, teacher, att, dts, lvl };
+    const extra = { notes, klass, teacher, att, dts, lvl, hwn };
 
     if (!rows.length) return res.status(200).json({ ok: true, student, rows: [], cls: [], wrong: [], hw, days: 0, ...extra });
 
