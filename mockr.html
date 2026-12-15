@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>헤이즐 쌤 동형모의고사 성적표 · hazel_studylog</title>
+<title>헤이즐 쌤 성적표 · hazel_studylog</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Archivo:wght@600;700;800&display=swap">
 <script>document.documentElement.classList.add("js")</script>
@@ -144,7 +144,7 @@ function page1(R){
     <div class="tile"><small>상위 백분율</small><b>${R.topPct}<em>%</em></b><span>응시자 ${R.allN}명 기준 상위</span></div></div>
   ${R.exam.fixes&&R.exam.fixes.length?`<div class="fn" style="margin-top:3mm;padding:2.2mm 3mm;border:1px solid var(--line,#ddd);border-radius:2mm;color:var(--ink,#222)"><b>※ 문항 정정 안내</b><br>${R.exam.fixes.map(esc).join("<br>")}</div>`:""}
   ${band?`<div class="sh">등급 위치</div>${band}`:""}
-  <div class="sh">영역별 성취도 <small>${R.trend.length>1?"▲▼ = 지난 모의고사 대비 정답률 변화(%p)":""}</small></div>
+  <div class="sh">영역별 성취도 <small>${R.trend.length>1?`▲▼ = 지난 ${R.exam.kind||"시험"} 대비 정답률 변화(%p)`:""}</small></div>
   ${R.areas.map(a=>`<div class="ar"><span class="a">${esc(a.a)}</span><span class="tr">${[25,50,75].map(x=>`<i class="g" style="left:${x}%"></i>`).join("")}<i class="bar" style="width:${a.pct}%"></i>${a.cls!=null?`<i class="avg" style="left:${a.cls}%"></i>`:""}</span>
     <span class="v"><b>${Math.round(a.pct)}%</b>${a.delta!=null?dl(a.delta)+" ":""}<span>${a.ok}/${a.n}</span></span></div>`).join("")}
   <div class="leg"><span><i style="width:7mm;height:2.6mm;background:var(--blue);border-radius:0 3px 3px 0"></i>본인 정답률</span><span><i style="width:2px;height:3.4mm;background:var(--ink)"></i>반 평균</span><span>오른쪽 숫자 = 정답률 ${R.trend.length>1?"· 변화 ":""}· 맞힌 문항/전체 문항</span></div>
@@ -174,7 +174,7 @@ function extraPage(R){   // 별지: 오답 해설 + 누적 추이
     ${w.t==="s"&&w.mark?`<p><b>학생 답</b> ${esc(w.mark)}</p>`:""}${w.m?`<p><b>모범답안</b> ${esc(w.m)}</p>`:""}${w.why?`<p><b>감점 이유</b> ${esc(w.why)}</p>`:""}${w.e?`<p>${esc(w.e)}</p>`:""}</div>`;
   let tr="";
   if(T.length>=2){ const Wd=640,H=120,px=36,py=22,x=i=>px+i*(Wd-2*px)/(T.length-1),y=v=>py+(100-v)*(H-2*py)/100;
-    tr=`<div class="sh">모의고사 누적 추이 <small>점수 비율(%) · 반 석차</small></div><svg viewBox="0 0 ${Wd} ${H+26}" style="width:100%;display:block">
+    tr=`<div class="sh">${R.exam.kind||"시험"} 누적 추이 <small>점수 비율(%) · 반 석차</small></div><svg viewBox="0 0 ${Wd} ${H+26}" style="width:100%;display:block">
       ${[0,50,100].map(v=>`<line x1="${px}" x2="${Wd-px}" y1="${y(v)}" y2="${y(v)}" stroke="#e1e0d9"/><text x="${px-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="#898781">${v}</text>`).join("")}
       <polyline points="${T.map((t,i)=>`${x(i)},${y(t.pct)}`).join(" ")}" fill="none" stroke="#2a78d6" stroke-width="2.2"/>
       ${T.map((t,i)=>`<circle cx="${x(i)}" cy="${y(t.pct)}" r="${t.cur?5.5:4}" fill="#2a78d6" stroke="#fff" stroke-width="2"/><text x="${x(i)}" y="${y(t.pct)-9}" font-size="11" font-weight="800" text-anchor="middle" fill="#0b0b0b">${t.pct}%</text>
@@ -221,14 +221,14 @@ function fitScreen(){ document.querySelectorAll(".scaler").forEach(s=>{ const w=
 let EXTRA=(()=>{ try{ return localStorage.getItem("mockr.extra")!=="0"; }catch(e){ return true; } })();
 function render(teacher){
   const app=$("#app"), noC=LIST.filter(R=>!(R.comment&&R.comment.body)).map(R=>R.name);
-  app.innerHTML=(teacher?`<div class="bar"><b>📝 모의고사 리포트 · ${esc(LIST[0].exam.title)} ${LIST.length}명</b><span class="sp"></span>
+  app.innerHTML=(teacher?`<div class="bar"><b>📝 ${esc(LIST[0].exam.title)} 성적표 · ${LIST.length}명</b><span class="sp"></span>
       <label class="btn" style="font-weight:600"><input type="checkbox" id="b-extra"${EXTRA?" checked":""}> 별지(오답 해설·누적 추이) 붙이기</label>
       <button class="btn" id="b-links">🔗 학부모 링크 모두 복사</button><button class="btn" id="b-all-pdf">📚 전체 병합 PDF</button><button class="btn pri" id="b-zip">📦 전부 받기 (개별 PDF · PNG · 병합본)</button></div>
     <div class="list">${noC.length?`<div class="warn">AI로 다듬지 않아 규칙 템플릿 총평이 들어간 학생: <b>${esc(noC.join(", "))}</b></div>`:""}<div class="warn" id="fitinfo" style="background:#f4f3ee;border-color:#e1e0d9;color:#52514e"></div></div>`
-    :`<div class="bar"><b>${esc(LIST[0].name)} 모의고사 리포트</b><span class="sp"></span>${LIST.length>1?`<select class="btn" id="b-pick">${LIST.map((R,i)=>`<option value="${i}">${md(R.exam.day)} · ${esc(R.exam.title)}</option>`).join("")}</select>`:""}<button class="btn pri" id="b-one">📄 PDF 저장</button></div>`)
+    :`<div class="bar"><b>${esc(LIST[0].name)} · ${esc(LIST[0].exam.title)} 성적표</b><span class="sp"></span>${LIST.length>1?`<select class="btn" id="b-pick">${LIST.map((R,i)=>`<option value="${i}">${md(R.exam.day)} · ${esc(R.exam.title)}</option>`).join("")}</select>`:""}<button class="btn pri" id="b-one">📄 PDF 저장</button></div>`)
     +LIST.map((R,i)=>`<div class="rep" data-i="${i}"${!teacher&&i?" hidden":""}>${teacher?`<div class="rep-h"><b>${esc(R.name)}</b> ${R.score}/${R.total}점 · ${R.allRank}위 · 오답 ${R.wrong.length} <span class="k" data-k="${i}"></span>
       <button class="btn" data-pdf="${i}">PDF</button><button class="btn" data-png="${i}">PNG</button><button class="btn" data-link="${i}">🔗 학부모 링크 복사</button></div>`:""}<div><div class="scaler"><div class="pages" id="pg${i}"></div></div></div></div>`).join("");
-  app.hidden=false; $("#gate").hidden=true;
+  app.hidden=false; $("#gate").hidden=true; try{ document.title=`${LIST[0].exam.title} 성적표${teacher?"":" · "+LIST[0].name} · 헤이즐 쌤`; }catch(e){}
   const bad=[];
   LIST.forEach((R,i)=>{ buildReport(R,$("#pg"+i),{extra:teacher?EXTRA:true}); const f=JSON.parse($("#pg"+i).dataset.info||"{}");
     const el=document.querySelector(`[data-k="${i}"]`); if(el){ el.textContent=f.over?"⚠ 넘침":f.pages===3?"3쪽(처방 분리)":`2쪽 ✓${f.d1||f.d2?` · 밀도 ${Math.max(f.d1,f.d2)}`:""}`; el.classList.toggle("s",!!(f.over||f.pages===3)); }
@@ -238,7 +238,7 @@ function render(teacher){
 }
 const pagesOf=i=>[...document.querySelectorAll(`#pg${i} .page`)];
 const linkOf=R=>`${location.origin}/mo/${R.token}?e=${R.exam.id}`;
-const linkTxt=R=>`${R.exam.academy} 모의고사 리포트 · ${R.name} (${md(R.exam.day)})\n${linkOf(R)}`;
+const linkTxt=R=>`${R.exam.academy} ${R.exam.title} 성적표 · ${R.name} (${md(R.exam.day)})\n${linkOf(R)}`;
 document.addEventListener("click",async e=>{
   const t=e.target, busy=async(btn,fn)=>{ const tx=btn.textContent; btn.disabled=true; btn.textContent="만드는 중…"; try{ await libs(); await fn(); }catch(err){ alert(err.message); } btn.disabled=false; btn.textContent=tx; };
   const p=t.closest("[data-pdf]"); if(p){ const i=+p.dataset.pdf; return busy(p,async()=>save((await reportPDF(pagesOf(i))).output("blob"),fname(LIST[i])+".pdf")); }
@@ -256,7 +256,7 @@ document.addEventListener("click",async e=>{
       all=await reportPDF(pg,all); }
     z.file(`학생리포트_전체_${LIST.length}명.pdf`,all.output("arraybuffer"));
     z.file(`학부모링크.txt`,LIST.map(linkTxt).join("\n\n"));
-    save(await z.generateAsync({type:"blob"}),`동형모고성적표_${LIST[0].exam.title}.zip`.replace(/[\\/:*?"<>|]/g,"")); });
+    save(await z.generateAsync({type:"blob"}),`${LIST[0].exam.title}_성적표.zip`.replace(/[\\/:*?"<>|]/g,"")); });
 });
 document.addEventListener("change",e=>{ if(e.target.id==="b-extra"){ EXTRA=e.target.checked; try{ localStorage.setItem("mockr.extra",EXTRA?"1":"0"); }catch(x){} render(true); return; }
   if(e.target.id==="b-pick"){ document.querySelectorAll(".rep").forEach(r=>r.hidden=r.dataset.i!==e.target.value); fitScreen(); } });
@@ -269,7 +269,7 @@ window.addEventListener("resize",fitScreen);
       const r=await fetch(`/api/mock?t=${encodeURIComponent(TOKEN)}`,{cache:"no-store"}); const j=await r.json();
       if(!r.ok) throw new Error(j.error||"성적표를 불러오지 못했어요");
       let L=j.list||[]; const ex=+QS.get("e")||0; if(ex){ const k=L.findIndex(x=>+x.exam.id===ex); if(k>0) L=[L[k],...L.slice(0,k),...L.slice(k+1)]; }
-      if(!L.length) throw new Error("아직 동형모고 성적표가 없어요");
+      if(!L.length) throw new Error("아직 성적표가 없어요");
       LIST=L; render(false);
     } else {
       if(!PIN) throw new Error("선생님 화면(동형모고)에서 열어 주세요");

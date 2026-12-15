@@ -767,9 +767,9 @@ function renderIns(){
   const uNo=u=>String(u).replace(/^dt0*/,"")+"회차";
   const AN=p=>({wmean:"어휘",dtv:"구문 단어",dtr:"직독직해",dtg:"어법"})[p]||p;
   /* 🏫 남아서 하고 가기 기준 (선생님과 정함 2026-12-01)
-     ① 단어 뜻 쓰기(어휘) 통재시 → 남음  ② 단어 외 영역: 통재시 2영역 이상 · 또는 2회 연속 통재시 → 남음
+     ① 단어 뜻 쓰기(어휘) 통재시 → 남음  ② 단어 외 영역: 통재시 2영역 이상 · 또는 같은 영역 2회 연속 통재시 → 남음 (12-15)
      ③ 부분재시 → 집에서 완료해서 선생님께 인증  ④ 부분재시 3회 연속 → 통재시 처리  ⑤ 단어 뜻 쓰기 부분재시 3회 연속 → 남음 */
-  const skTxt=x=>[x.full?`단어 외 2연속 통재시 · ${x.prev} ${x.fa.map(AN).join("·")} → ${x.cur} ${x.fb.map(AN).join("·")}`:"", x.part3?`단어 뜻 쓰기 부분재시 3연속 → 통재시 처리 · ${x.p2} → ${x.prev} → ${x.cur}`:""].filter(Boolean).join(" / ");
+  const skTxt=x=>[x.full?`같은 영역 2연속 통재시 · ${x.fs.map(AN).join("·")} (${x.prev} → ${x.cur})`:"", x.part3?`단어 뜻 쓰기 부분재시 3연속 → 통재시 처리 · ${x.p2} → ${x.prev} → ${x.cur}`:""].filter(Boolean).join(" / ");
   const streakL=[], stayD={}, warn2={}, up3={};
   [...new Set(best.filter(r=>/^dt/.test(r.unit_id||"")).map(r=>r.student+"|"+r.unit_id))].forEach(k=>{ const [st,uid]=k.split("|"), U=SER[st]||{};
     const us=Object.keys(U).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})), i=us.indexOf(uid);
@@ -777,20 +777,20 @@ function renderIns(){
     const b=km(uid), a=i>=1?km(us[i-1]):{}, a2=i>=2?km(us[i-2]):{};
     const nf=o=>Object.keys(o).filter(p=>p!=="wmean"&&o[p]==="full");
     const rows=best.filter(r=>r.student===st&&r.unit_id===uid);
-    const part3=b.wmean==="part"&&a.wmean==="part"&&a2.wmean==="part", full=i>=1&&nf(b).length>0&&nf(a).length>0;
+    const part3=b.wmean==="part"&&a.wmean==="part"&&a2.wmean==="part", fs=i>=1?nf(b).filter(p=>nf(a).includes(p)):[], full=fs.length>0;   // 같은 영역 2회 연속 통재시만 (12-15)
     const rs=[]; if(b.wmean==="full") rs.push(...rows.filter(r=>r.part==="wmean"));
     if(nf(b).length>=2) rs.push(...rows.filter(r=>r.part!=="wmean"&&r.v==="full"));
     if(rs.length) (stayD[st] ||= []).push(...rs);
     if(part3) up3[st]=1; else if(b.wmean==="part"&&a.wmean==="part") warn2[st]=uNo(us[i-1]);
-    if(part3||full) streakL.push({s:st, full, part3, prev:uNo(us[i-1]), p2:i>=2?uNo(us[i-2]):"", cur:uNo(uid), pu:us[i-1], cu:uid, fa:nf(a), fb:nf(b), qa:a.wmean==="part"?["wmean"]:[], qb:b.wmean==="part"?["wmean"]:[]}); });
+    if(part3||full) streakL.push({s:st, full, part3, prev:uNo(us[i-1]), p2:i>=2?uNo(us[i-2]):"", cur:uNo(uid), pu:us[i-1], cu:uid, fa:nf(a), fb:nf(b), fs, qa:a.wmean==="part"?["wmean"]:[], qb:b.wmean==="part"?["wmean"]:[]}); });
   // 숙제 완료율 70% 미만도 남아서 하고 가기
   const stayL=[...new Set([...Object.keys(stayD), ...hwLow.map(x=>x.st), ...streakL.map(x=>x.s)])].map(st=>({s:st, rs:stayD[st]||[], hw:hwLow.find(x=>x.st===st)||null, sk:streakL.find(x=>x.s===st)||null}));
   stayL.sort((a,b)=>(b.rs.length?1:0)+(b.hw?1:0)-((a.rs.length?1:0)+(a.hw?1:0))||b.rs.length-a.rs.length||a.s.localeCompare(b.s,"ko"));
-  const stayWhy=x=>[x.sk&&x.sk.full?`🚨 단어 외 2연속 통재시(${x.sk.fb.map(AN).join("·")})`:"", x.sk&&x.sk.part3?`🚨 어휘 부분재시 3연속→통재시`:"", x.rs.length?`데일리 통재시 ${x.rs.map(r=>AN(r.part)).join("·")}`:"", x.hw?`숙제 ${x.hw.pct}%`:""].filter(Boolean).join(" + ");
+  const stayWhy=x=>[x.sk&&x.sk.full?`🚨 같은 영역 2연속 통재시(${x.sk.fs.map(AN).join("·")})`:"", x.sk&&x.sk.part3?`🚨 어휘 부분재시 3연속→통재시`:"", x.rs.length?`데일리 통재시 ${x.rs.map(r=>AN(r.part)).join("·")}`:"", x.hw?`숙제 ${x.hw.pct}%`:""].filter(Boolean).join(" + ");
   const partL=best.filter(r=>r.v==="part").sort((a,b)=>a.student.localeCompare(b.student,"ko"));
   const partS=[...new Set(partL.map(r=>r.student))];
   if(streakL.length) L.unshift(insLine("⚠",`<b style="color:var(--no)">연속 재시로 남음 ${streakL.length}명</b> — ${streakL.map(x=>`${esc(x.s)} <span style="color:${x.full?"var(--no)":"#d97706"};font-weight:800">(${skTxt(x)})</span>`).join(", ")}`));
-  if(stayL.length) L.unshift(insLine("🏫",`<b style="color:var(--no)">남아서 하고 가기 ${stayL.length}명</b> (단어 뜻 쓰기 통재시 · 단어 외 통재시 2영역↑ · 2연속 통재시 · 어휘 부분재시 3연속 · 숙제 70% 미만) — ${stayL.map(x=>`${esc(x.s)} <span style="color:var(--ink-3)">(${stayWhy(x)})</span>`).join(", ")}`));
+  if(stayL.length) L.unshift(insLine("🏫",`<b style="color:var(--no)">남아서 하고 가기 ${stayL.length}명</b> (단어 뜻 쓰기 통재시 · 단어 외 통재시 2영역↑ · 같은 영역 2연속 통재시 · 어휘 부분재시 3연속 · 숙제 70% 미만) — ${stayL.map(x=>`${esc(x.s)} <span style="color:var(--ink-3)">(${stayWhy(x)})</span>`).join(", ")}`));
   if(partS.length) L.push(insLine("📝",`특이사항 — 부분재시(집에서 인증) ${partS.length}명${partS.length?" ("+partS.map(esc).join(", ")+")":""}`));
   const reTxt=x=>x.ok?`✓ 재시 통과 (${iDk(x.ok.created_at).slice(5).replace("-","/")}${x.n>1?` · ${x.n}회`:""})`:x.n?`✗ 재시 ${x.n}회 · 최고 ${r1(+x.bb.correct)}/${x.bb.total}`:"아직 재시 안 봄";
   const dd=day.slice(5).replace("-","/");
@@ -839,7 +839,7 @@ function renderIns(){
   const stayCard=`<div class="card" style="padding:16px 20px;margin-top:12px;border:2px solid ${stayL.length?"var(--no)":"var(--line)"}">${ttl("🏫 남아서 하고 가기",stayL.length,insCopyBtn("st",stayCopy))}
     <div style="font-size:12px;color:var(--ink-3)">사유가 여러 개인 학생은 해당 칸마다 나와요 · 연속 재시 학생은 ✍️ 버튼으로 학부모 코멘트를 AI로 쓸 수 있어요</div>
     ${sDT.length?sSec("📝","단어 뜻 쓰기 통재시 · 단어 외 통재시 2영역 이상",sDT.length,sDT.map(x=>sRow(x.s,dtChips(x)+(x.hw?chip(`+ 숙제 ${x.hw.pct}%`,"mut"):""))).join("")):""}
-    ${sSK.length?sSec("🚨","연속 재시 (단어 외 2연속 통재시 · 어휘 부분재시 3연속)",sSK.length,sSK.map(x=>sRow(x.s,`<div style="font-size:12.5px;color:var(--ink-2);font-weight:700">${esc(skTxt(x.sk))}</div>`+ordR(best.filter(r=>r.student===x.s&&/^dt/.test(r.unit_id||"")&&r.v!=="pass")).map(r=>{ const q=reT.find(y=>y.r===r); return chip(`${esc(sLab(r))} ${r1(+r.correct)}/${r.total} ${r.v==="full"?"통재시":"부분재시"}${reMini(q)}`, q&&q.ok?"ok":r.v==="full"?"no":"mut"); }).join("")+aicBox(x.s,day))).join("")):""}
+    ${sSK.length?sSec("🚨","연속 재시 (같은 영역 2연속 통재시 · 어휘 부분재시 3연속)",sSK.length,sSK.map(x=>sRow(x.s,`<div style="font-size:12.5px;color:var(--ink-2);font-weight:700">${esc(skTxt(x.sk))}</div>`+ordR(best.filter(r=>r.student===x.s&&/^dt/.test(r.unit_id||"")&&r.v!=="pass")).map(r=>{ const q=reT.find(y=>y.r===r); return chip(`${esc(sLab(r))} ${r1(+r.correct)}/${r.total} ${r.v==="full"?"통재시":"부분재시"}${reMini(q)}`, q&&q.ok?"ok":r.v==="full"?"no":"mut"); }).join("")+aicBox(x.s,day))).join("")):""}
     ${sSec("📚","숙제 70% 미만",sHW.length,!H.its.length?`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">${dd} 숙제가 없어요.</div>`:sHW.length?sHW.map(x=>sRow(x.st,chip(`${x.pct}% · ${r1(x.s)}/${x.n}${x.pend?` · 검사 전 ${x.pend}`:""}`,"no")+hwTodo(x))).join(""):`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">${hwPer.length?"모두 70% 이상이에요 👏":"아직 검사 기록이 없어요."}</div>`)}
   </div>`;
   box.innerHTML=`

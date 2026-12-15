@@ -833,7 +833,7 @@ const DT_PN={wmean:"어휘",dtv:"구문 단어",dtr:"직독직해",dtg:"어법"}
 const mfUnit=id=>{ for(const b of ((typeof MF!=="undefined"&&MF&&MF.books)||[])) for(const u of (b.units||[])) if(u.id===id) return u; return null; };
 /* ⚠ 연속 부분재시 / 🚨 연속 통재시 — 지난 회차와 이번 회차(그날 본 회차) 둘 다 부분재시(통재시) 영역이 1개라도 있으면 */
 /* 🏫 남아서 하고 가기 기준 (선생님과 정함 2026-12-01) — index.html·teacher.html·api/rpage.js와 같은 규칙
-   ① 단어 뜻 쓰기 통재시 → 남음 ② 단어 외: 통재시 2영역↑ 또는 2회 연속 통재시 → 남음
+   ① 단어 뜻 쓰기 통재시 → 남음 ② 단어 외: 통재시 2영역↑ 또는 같은 영역 2회 연속 통재시 → 남음 (12-15)
    ③ 부분재시 → 집에서 완료 후 선생님께 인증 ④ 부분재시 3회 연속 → 통재시 처리 ⑤ 단어 뜻 쓰기 부분재시 3연속 → 남음 */
 function dtStreakOf(D, day){ const A=(D.dts||[]); if(!A.length||!day) return null;
   const cn=cnameOf(D), byU={}; A.forEach(x=>{ if(!byU[x.unit]||x.cls===cn) byU[x.unit]=x; });
@@ -846,7 +846,8 @@ function dtStreakOf(D, day){ const A=(D.dts||[]); if(!A.length||!day) return nul
   if(b.wmean==="full") why.push({t:"단어 뜻 쓰기 통재시"});
   if(up3) why.push({t:"단어 뜻 쓰기 부분재시 3회 연속 → 통재시 처리", s:`${p2.no} → ${prev.no} → ${cur.no}`, big:1});
   if(nf(b).length>=2) why.push({t:`단어 외 영역 통재시 ${nf(b).length}개`, s:nf(b).map(p=>DT_PN[p]||p).join("·")});
-  if(prev&&nf(b).length&&nf(a).length) why.push({t:"단어 외 영역 2회 연속 통재시", s:`${prev.no} ${nf(a).map(p=>DT_PN[p]||p).join("·")} → ${cur.no} ${nf(b).map(p=>DT_PN[p]||p).join("·")}`, big:1});
+  const same=prev?nf(b).filter(p=>nf(a).includes(p)):[];
+  if(same.length) why.push({t:`${same.map(p=>DT_PN[p]||p).join("·")} 2회 연속 통재시`, s:`${prev.no} → ${cur.no} · 같은 영역 연속`, big:1});
   const home=b.wmean==="part"&&!up3, warn2=home&&a.wmean==="part";
   return why.length||home ? {why, home, warn2, prev, cur} : null; }
 /* 📋 레벨테스트(unit lvl) 상세 리포트 — 영역별 강점·약점 · 틀린 문항 · 지난 응시자(종이 레벨테스트 + 온라인) 중 위치 */

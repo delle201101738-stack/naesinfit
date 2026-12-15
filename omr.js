@@ -263,7 +263,7 @@
     out.nameImg = rectify(G1, Hm, 6, { x: 20, y: 40.5, w: 140, h: 13 }).toDataURL("image/jpeg", 0.8);   // 손글씨 이름 칸
     if (pg.kind === "obj") {
       const r = pg.bd * 0.33, vals = pg.items.map(it => it.bubbles.map(([x, y]) => darkness(S, Hm, x, y, r, pg.bd * 0.62)));
-      Object.assign(out, decide(vals)); out.vals = vals.map(v => v.map(x => +x.toFixed(3)));
+      const nAn = Object.fromEntries((exam.items || []).map(x => [String(x.n), +x.na || 1])); Object.assign(out, decide(vals, pg.items.map(it => nAn[String(it.n)] || 1))); out.vals = vals.map(v => v.map(x => +x.toFixed(3)));
       out.ns = pg.items.map(it => it.n);
       out.img = rectify(G1, Hm, 4).toDataURL("image/jpeg", 0.72);
     } else {
@@ -272,27 +272,33 @@
     }
     return out;
   }
-  /* 마킹 판정: 시트 안에서 빈칸 수준·칠한 수준을 스스로 잡음 */
-  function decide(vals) {
-    const all = vals.flat().sort((a, b) => a - b), med = all[Math.floor(all.length / 2)] || 0;
-    const tops = vals.map(v => Math.max(...v)).sort((a, b) => a - b), f0 = tops[Math.floor(tops.length * 0.85)] || 0;
-    const blank = Math.min(med, 0.25), fill = Math.max(f0, blank + 0.3);
-    const T = Math.max(0.28, blank + 0.5 * (fill - blank)), Tf = Math.max(0.16, blank + 0.22 * (fill - blank));
-    const marks = [], flags = [];
-    vals.forEach(v => {
-      const up = v.map((x, i) => [x, i]).filter(([x]) => x >= T).map(([, i]) => i + 1), mx = Math.max(...v), mi = v.indexOf(mx);
-      if (up.length === 1) { marks.push(String(up[0])); flags.push(""); }
-      else if (up.length > 1) {
-        const s = [...v].sort((a, b) => b - a);
-        if (s[1] < s[0] * 0.55 && s[1] < T + 0.08) { marks.push(String(mi + 1)); flags.push("check"); }   // 지운 자국 같음 → 진한 것, 확인 표시
-        else if (up.length === 2 && s[1] >= s[0] * 0.7 && s[1] >= T + 0.08 && s[2] < Tf) { marks.push(up.join(",")); flags.push(""); }   // 두 칸 다 또렷하게 칠함(정답 2개 문항 등) → 그대로, 확인 안 물음
-        else { marks.push(up.join(",")); flags.push("multi"); }
+  /* 마킹 판정 (v2) — 줄마다 '안 칠한 칸 바탕'을 빼고 나머지 칸 대비로 판단. 시트 전체 칠한 진하기(F)로 기준을 잡음.
+     nA[i] = 그 문항 정답 개수(해설지 기준). 정답이 2개인 문항만 두 칸 칠함을 그대로 받아 줌.
+     실제 OMR 211장(5,400칸) 되돌려 보기: 확인 요청 173 → 99칸, 연하게 칠했지만 한 칸만 분명한 건 묻지 않음 */
+  function decide(vals, nA) {
+    nA = nA || [];
+    const rows = vals.map(v => { const s = [...v].sort((a, b) => a - b), base = (s[0] + s[1] + s[2]) / 3; return v.map(x => Math.max(0, x - base)); });
+    const tops = rows.map(e => Math.max(...e)).sort((a, b) => a - b), F = Math.max(0.12, tops[Math.floor(tops.length * 0.85)] || 0);
+    const M = Math.max(0.07, 0.5 * F), Lo = 0.3 * F, marks = [], flags = [];
+    rows.forEach((e, r) => {
+      const two = (nA[r] || 1) >= 2, o = e.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]), [a, b, c] = o, up = o.filter(([x]) => x >= M);
+      const one = f => { marks.push(String(a[1] + 1)); flags.push(f); }, both = f => { marks.push([a[1] + 1, b[1] + 1].sort().join(",")); flags.push(f); };
+      if (!up.length) {   // 진하게 칠한 칸이 없음 → 연하지만 한 칸만 확실히 튀면 그대로
+        if ((a[0] >= 0.1 && a[0] >= 3 * b[0] + 0.01) || (a[0] >= Math.max(0.06, Lo) && a[0] >= 2.2 * b[0] + 0.02)) one("");
+        else if (a[0] >= Math.max(0.05, 0.8 * Lo)) one("faint");
+        else { marks.push(""); flags.push("blank"); }
+        return;
       }
-      else if (mx >= Tf) { const s2 = [...v].sort((a, b) => b - a)[1];
-        marks.push(String(mi + 1)); flags.push(mx >= T * 0.75 && s2 < blank + 0.12 ? "" : "faint"); }   // 연하지만 한 칸만 분명하면 그대로
-      else { marks.push(""); flags.push("blank"); }
+      if (two) {          // 정답 2개 문항
+        if (up.length === 2 && c[0] < Lo) return both(b[0] >= 0.6 * a[0] ? "" : "multi");
+        if (up.length === 1) return b[0] >= Lo ? both("multi") : one("");
+        marks.push(up.map(([, i]) => i + 1).sort().join(",")); flags.push("multi"); return;
+      }
+      if (up.length === 1) return one(b[0] < Lo || a[0] >= 2.2 * b[0] ? "" : "check");   // 옆 칸 지운 자국이 옅으면 그대로
+      if (b[0] < 0.55 * a[0] && c[0] < Lo) return one("check");                           // 지운 자국 같음 → 진한 것, 확인
+      marks.push(up.map(([, i]) => i + 1).sort().join(",")); flags.push("multi");
     });
-    return { marks, flags, th: { blank: +blank.toFixed(3), fill: +fill.toFixed(3), T: +T.toFixed(3) } };
+    return { marks, flags, th: { fill: +F.toFixed(3), M: +M.toFixed(3) } };
   }
 
   /* PDF·사진 파일 → 캔버스 목록 */

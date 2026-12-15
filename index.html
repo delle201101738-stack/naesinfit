@@ -943,7 +943,7 @@ const vrText = (V,c,t) => !V||!V.R ? "" : V.R.pf!=null ? `정답률 ${Math.round
   : `${V.R.pct[0]}점 이상 통과 · ${V.R.pct[1]}점 이상 부분재시 · 그 아래 통재시`;
 const STAY_MSG = "🏫 남아서 완료하세요";
 /* 🏫 남아서 하고 가기 기준 (선생님과 정함 2026-12-01) — teacher.html·report.html·api/rpage.js와 같은 규칙
-   ① 단어 뜻 쓰기(wmean) 통재시 → 남음  ② 단어 외 영역: 통재시 2영역 이상 · 또는 2회 연속 통재시 → 남음
+   ① 단어 뜻 쓰기(wmean) 통재시 → 남음  ② 단어 외 영역: 통재시 2영역 이상 · 또는 같은 영역 2회 연속 통재시 → 남음 (2026-12-15 같은 영역으로 바꿈)
    ③ 부분재시 → 집에서 완료해서 선생님께 인증  ④ 부분재시 3회 연속 → 통재시 처리  ⑤ 단어 뜻 쓰기 부분재시 3회 연속 → 남음 */
 const DT_STAY_N = 2;
 const dtNF = o => Object.keys(o).filter(p=>p!=="wmean"&&o[p]==="full");
@@ -952,7 +952,8 @@ function dtStayRule(b, a, a2, no){ a=a||{}; a2=a2||{}; no=no||{};
   if(b.wmean==="full") why.push({full:1, t:"📝 단어 뜻 쓰기 통재시", s:"단어 뜻 쓰기는 통재시면 무조건 남아서 해요"});
   if(up3) why.push({full:1, t:"🚨 단어 뜻 쓰기 부분재시 3회 연속", s:`${no.p2||"지지난 회차"} → ${no.p1||"지난 회차"} → 이번 회차 · 통재시로 처리돼요`});
   if(dtNF(b).length>=DT_STAY_N) why.push({full:1, t:`🏫 단어 외 영역 통재시 ${dtNF(b).length}개`, s:dtNF(b).map(pn).join(" · ")});
-  if(no.p1&&dtNF(b).length&&dtNF(a).length) why.push({full:1, t:"🚨 2회 연속 통재시", s:`지난 ${no.p1} ${dtNF(a).map(pn).join("·")} → 이번 ${dtNF(b).map(pn).join("·")}`});
+  const same=no.p1?dtNF(b).filter(p=>dtNF(a).includes(p)):[];   // 같은 영역이 2회 연속 통재시일 때만
+  if(same.length) why.push({full:1, t:`🚨 ${same.map(pn).join("·")} 2회 연속 통재시`, s:`지난 ${no.p1} → 이번 회차 · 같은 영역 연속`});
   const home=b.wmean==="part"&&!up3;
   return {why, up3, home, warn2:home&&a.wmean==="part"}; }
 const DT_PN={wmean:"단어 뜻 쓰기",dtv:"구문 단어",dtr:"직독직해",dtg:"어법"};
