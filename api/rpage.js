@@ -139,7 +139,8 @@ async function build(student, dayQ, range) {
           if (B.wmean === "full") why.push("단어 뜻 쓰기 통재시");
           if (up3) why.push(`단어 뜻 쓰기 부분재시 3회 연속(${esc(p2.no)}→${esc(p.no)}→${esc(c.no)}) → 통재시 처리`);
           if (nf(B).length >= 2) why.push(`단어 외 영역 통재시 ${nf(B).length}개`);
-          if (p && nf(B).length && nf(A).length) why.push(`단어 외 영역 2회 연속 통재시(${esc(p.no)}→${esc(c.no)})`);
+          const same = p ? nf(B).filter(k => nf(A).includes(k)) : [];   // 같은 영역 2회 연속 통재시만 (12-15)
+          if (same.length) why.push(`${same.map(k => ({ dtv: "구문 단어", dtr: "직독직해", dtg: "어법" })[k] || k).join("·")} 2회 연속 통재시(${esc(p.no)}→${esc(c.no)})`);
           if (why.length) L.push(`<p style="font-size:18px;color:#dc2626"><b>🏫 남아서 재시를 끝내고 귀가해요 — ${why.join(" · ")}</b></p>`);
           if (B.wmean === "part" && !up3) L.push(`<p style="color:#b45309"><b>📲 단어 뜻 쓰기 부분재시 — 집에서 완료 후 선생님께 인증해 주세요. 부분재시가 3회 연속이면 통재시로 처리돼요.${A.wmean === "part" ? ` (${esc(p.no)}에 이어 2회 연속)` : ""}</b></p>`); } }
       if (DL.length > 1) L.push(`<table border="1" cellpadding="4"><tr><th>회차</th><th>날짜</th><th>총점(100점)</th><th>틀린 개수</th><th>반 석차</th><th>반 평균</th></tr>${DL.slice().reverse().map(x => `<tr><td>${esc(x.no)}</td><td>${fmt(x.day)}</td><td>${x.done ? x.p100 + "점" : "일부만 응시"}</td><td>${x.done ? r1(x.max - x.total) + "개" : "—"}</td><td>${x.done ? `${x.rank}등/${x.n}명` : "—"}</td><td>${x.avg100 != null ? x.avg100 + "점" : "—"}</td></tr>`).join("")}</table>`);
@@ -232,7 +233,7 @@ async function moPage(req, res, u) {
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   let page = "";
   try { page = await (await fetch(`https://${host}/mockr`, { cache: "no-store" })).text(); } catch (e) {}
-  if (!page) page = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>동형모의고사 성적표</title></head><body><div id="gate"></div></body></html>`;
+  if (!page) page = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>헤이즐 쌤 성적표</title></head><body><div id="gate"></div></body></html>`;
   let ssr = "<p>성적표 링크가 올바르지 않아요. 선생님께 새 링크를 받아 주세요.</p>", title = "", desc = "";
   try {
     await ensure(); await ensureMock();
@@ -242,10 +243,10 @@ async function moPage(req, res, u) {
       const e = ex[0] ? await loadExam(ex[0].id) : null;
       const sh = e ? await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${e.id}` : [];
       const R = e ? await reportData(e, sh, m.student, e.cls) : null;
-      if (!R) ssr = "<p>아직 동형모고 성적표가 없어요.</p>";
+      if (!R) ssr = "<p>아직 성적표가 없어요.</p>";
       else {
         const [, mm, dd] = R.exam.day.split("-");
-        title = `헤이즐 쌤 동형모의고사 성적표 · ${R.name} (${+mm}.${+dd})`;
+        title = `헤이즐 쌤 ${R.exam.title} 성적표 · ${R.name} (${+mm}.${+dd})`;   // 시험지 이름 그대로 (동형모고 말고 다른 시험도)
         desc = `${R.exam.title} · ${R.score}/${R.total}점${R.grade ? " · " + R.grade.label : ""} · ${R.allN}명 중 ${R.allRank}위(상위 ${R.topPct}%) · 반 평균 ${R.avg}점`;
         const L2 = [`<h1>${esc(title)}</h1><p>${esc(R.exam.title)} · ${esc(R.exam.cls)} · ${+mm}월 ${+dd}일</p>`,
           `<h2>결과</h2><p>${esc(desc)}</p>`];
@@ -259,7 +260,7 @@ async function moPage(req, res, u) {
   } catch (e) { console.error("[mopage]", e); ssr = "<p>성적표를 불러오지 못했습니다.</p>"; }
   const og = `https://${host}/og-mo.jpg`;
   if (title) page = page.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">`
-    + `<meta property="og:type" content="website"><meta property="og:site_name" content="헤이즐쌤 동형모의고사 성적표">`
+    + `<meta property="og:type" content="website"><meta property="og:site_name" content="헤이즐쌤 성적표">`
     + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">`
     + `<meta property="og:image" content="${og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`
     + `<meta name="twitter:card" content="summary_large_image">`);

@@ -119,13 +119,23 @@ export function scoreExam(exam, sheets) {
 }
 const pct1 = (a, b) => b ? a / b * 100 : 0;
 
+/* 시험지 이름으로 시험 종류 유추 → 리포트 문구(이번 ○○에서 · 지난 ○○ 대비 · ○○ 누적 추이) */
+export function examKind(t) {
+  t = String(t || "");
+  if (/레벨|레테|level|진단|배치/i.test(t)) return "레벨테스트";
+  if (/모의고사|모고|동형|학평|모평|수능/.test(t)) return "모의고사";
+  if (/단원\s*평가|단평/.test(t)) return "단원평가";
+  if (/중간|기말|내신|직전|대비/.test(t)) return "내신 대비 시험";
+  if (/퀴즈|쪽지|테스트|test/i.test(t)) return "테스트";
+  return "시험";
+}
 /* 총평 (선생님 템플릿 그대로 — 사실만) */
 export function templateComment(d) {
   const nm = d.name, A = d.areas.filter(a => a.max > 0);
   if (!A.length) return "";
   const best = d.strong[0] || [...A].sort((a, b) => b.pct - a.pct)[0], worst = d.weak[0], lost = [...A].sort((a, b) => (b.max - b.got) - (a.max - a.got))[0];
-  const L = [];
-  L.push(`${nm} 학생은 이번 시험에서 ${d.score}점${d.grade ? `(${d.grade.label})` : ""}, 응시생 ${d.allN}명 중 ${d.allRank}위(상위 ${d.topPct}%)를 기록했습니다.`);
+  const L = [], K = (d.exam && d.exam.kind) || "시험";
+  L.push(`${nm} 학생은 이번 ${K}에서 ${d.score}점${d.grade ? `(${d.grade.label})` : ""}, 응시생 ${d.allN}명 중 ${d.allRank}위(상위 ${d.topPct}%)를 기록했습니다.`);
   if (best) L.push(best.pct >= 75 ? `${best.a} 영역은 정답률 ${best.pct}%로 가장 안정적으로 자리 잡았습니다.`
     : `${best.a} 영역은 정답률 ${best.pct}%로 상대적으로 가장 나은 편이나, 이 영역도 아직 절대적인 수준은 아닙니다.`);
   if (worst) L.push(`반면 ${worst.a} 영역은 정답률 ${worst.pct}%로 가장 낮았고` + (lost && lost.max - lost.got > 0
@@ -133,7 +143,9 @@ export function templateComment(d) {
   const pri = d.wrong.filter(w => w.pri).length;
   if (d.wrong.length) L.push(pri ? `특히 반 학생 70% 이상이 맞힌 문항 ${pri}개를 놓쳤는데, 이는 실력보다 풀이 절차나 시간 배분의 문제일 가능성이 높아 우선적으로 점검하겠습니다.`
     : `반 전체가 어려워한 문항 위주로 틀려, 기본기는 유지되고 있습니다.`);
-  if (worst) L.push(`2페이지의 학습 처방을 2주간 적용한 뒤, 다음 시험에서 ${worst.a} 정답률 ${Math.min(95, Math.max(worst.pct + 15, 60))}% 도달을 1차 목표로 삼겠습니다.`);
+  if (worst) L.push(K === "레벨테스트"
+    ? `수업을 시작하면 2페이지의 학습 처방에 따라 ${worst.a} 영역부터 집중적으로 다지고, 다음 점검에서 정답률 ${Math.min(95, Math.max(worst.pct + 15, 60))}% 도달을 1차 목표로 삼겠습니다.`
+    : `2페이지의 학습 처방을 2주간 적용한 뒤, 다음 ${K}에서 ${worst.a} 정답률 ${Math.min(95, Math.max(worst.pct + 15, 60))}% 도달을 1차 목표로 삼겠습니다.`);
   return L.join(" ");
 }
 
@@ -180,7 +192,7 @@ export async function reportData(exam, sheets, student, cls) {
     rate: S.itemRate[r.it.n], e: r.it.e || "", m: r.it.m || "", why: r.it.t === "s" ? (((me.sh.subs || {})[r.it.n] || {}).why || "") : "" }));
   const wrong = items.filter(i => !i.ok).map(i => ({ ...i, pri: (i.rate ?? 0) >= 70 }));
   const d = {
-    exam: { id: exam.id, title: exam.title, day: exam.day, cls: cls || "", academy: cfg.academy || "헤이즐 영어", total: S.total, nQ: S.items.length, nObj: S.items.filter(i => i.t !== "s").length, nSub: S.items.filter(i => i.t === "s").length, fixes: fixList(cfg) },
+    exam: { id: exam.id, title: exam.title, kind: examKind(exam.title), day: exam.day, cls: cls || "", academy: cfg.academy || "헤이즐 영어", total: S.total, nQ: S.items.length, nObj: S.items.filter(i => i.t !== "s").length, nSub: S.items.filter(i => i.t === "s").length, fixes: fixList(cfg) },
     student, name: baseName(student), score: me.score, total: S.total, pct: S.total ? Math.round(me.score / S.total * 100) : 0,
     grade: g, rank: me.rank, n: S.n, avg: S.avg, max: S.max, min: S.min,
     allRank, allN, allAvg, topPct: allN ? (allRank / allN * 100).toFixed(1) : "0.0",

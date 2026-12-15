@@ -50,7 +50,8 @@ const SYS_SUB = `너는 영어 학원 선생님의 서술형 채점을 돕는다
 2) 모범답안·채점 기준에 맞춰 점수를 준다. 0.5점 단위, 0~배점. 채점 기준이 없으면: 핵심 내용·어법·철자를 보고 같은 뜻의 다른 표현은 인정, 어법 오류 1개당 배점의 20~30% 감점, 내용이 틀리면 0점.
 3) why: 감점 이유를 학부모가 읽어도 되는 존댓말 한 문장으로(만점이면 '모범답안과 같아요' 정도).
 JSON 배열 하나로만 답한다: [{"n":"문항","read":"옮겨 적은 답","score":숫자,"why":"..."}]`;
-const SYS_CMT = `너는 영어 학원 담당 선생님이 학부모에게 보내는 모의고사 리포트의 '담당 선생님 총평'을 다듬는다.
+const SYS_CMT = `너는 영어 학원 담당 선생님이 학부모에게 보내는 시험 리포트의 '담당 선생님 총평'을 다듬는다.
+- 시험 종류(레벨테스트·모의고사·단원평가·내신 대비 시험 등)가 주어지면 그 말로 부른다. 레벨테스트면 입학 전 진단의 의미로, 앞으로 수업에서 무엇부터 다질지 중심으로 쓴다.
 입력으로 숫자 자료와, 선생님 규칙 템플릿으로 채운 총평 초안이 주어진다.
 규칙:
 - 초안의 사실(점수·등급·석차·상위 백분율·영역 이름과 정답률·실점·최우선 복습 문항 수·목표 정답률)과 문장 순서를 그대로 지킨다. 숫자를 바꾸거나 새 사실을 지어내지 않는다.
@@ -266,7 +267,7 @@ export default async function handler(req, res) {
         const sh = await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${id}`;
         const d = e && await reportData(e, sh, st, e.cls);
         if (!d) return res.status(400).json({ error: "확정된 OMR이 없어요" });
-        const msg = `학생: ${d.name} / 시험: ${d.exam.title} (${d.exam.day})
+        const msg = `학생: ${d.name} / 시험: ${d.exam.title} (${d.exam.day}) / 시험 종류: ${d.exam.kind || "시험"}
 점수 ${d.score}/${d.total}${d.grade ? ` · ${d.grade.label}` : ""} · 응시 ${d.allN}명 중 ${d.allRank}위(상위 ${d.topPct}%) · 반 석차 ${d.rank}/${d.n} · 반 평균 ${d.avg}
 영역(정답률/반평균/실점): ${d.areas.map(a => `${a.a} ${a.pct}%/${a.cls ?? "-"}%/${Math.round((a.max - a.got) * 10) / 10}점`).join(", ")}
 최우선 복습(반 정답률 70%↑인데 틀림): ${d.wrong.filter(w => w.pri).map(w => w.n + "번").join(", ") || "없음"}
