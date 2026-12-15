@@ -106,6 +106,15 @@ dialog::backdrop{background:rgba(10,10,20,.5)}
 .ppc{display:inline-block;min-width:38px;margin-left:6px;font-size:11.5px;font-weight:800;font-family:'Archivo',sans-serif;vertical-align:middle;border-radius:99px;padding:2px 6px;text-align:center}
 .ppc.bad{color:var(--no);font-family:inherit}
 .pavg{font-size:12px}
+.psum{min-width:170px;font-size:12px;line-height:1.5;background:var(--surface-2)}
+.psum b{font-family:'Archivo',sans-serif;font-size:15px}
+.psum .vch{display:inline-block;margin:2px 3px 0 0;padding:1px 6px;border-radius:99px;font-size:11px;font-weight:800}
+.psum .stay{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:8px;background:var(--no);color:#fff;font-size:11px;font-weight:800}
+.papp{display:inline-block;margin-top:2px;font-size:10.5px;font-weight:800;color:var(--ok)}
+tr.byapp .psc{background:var(--surface-2);color:var(--ink-3)}
+.pwm{display:flex;gap:2px;margin-top:5px;background:var(--surface);border-radius:8px;padding:2px;border:1.5px solid var(--line-2)}
+.pwm button{flex:1;padding:3px 0;border-radius:6px;font-size:11px;font-weight:800;color:var(--ink-3)}
+.pwm button.on{background:var(--accent);color:var(--on-accent)}
 .pf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:14px 0 6px}
 .pf label{display:block;font-size:12px;font-weight:700;color:var(--ink-3);margin-bottom:4px}
 .pf select,.pf input,.pin{width:100%;padding:10px 12px;border-radius:11px;border:1.5px solid var(--line-2);background:var(--surface);font:inherit;font-size:14px;color:var(--ink)}
@@ -428,7 +437,13 @@ const OTHER="지필 테스트";
 const paperRows=()=>ALL.filter(r=>r.scope==="지필");
 const QUICK=["단어 시험","어법 시험","본문 암기","서술형","통변형","동형 지필"];
 function membersOf(cid){ return HWS?(HWS.members||[]).filter(m=>+m.class_id===+cid).map(m=>m.student).sort((a,b)=>a.localeCompare(b,"ko")):[]; }
+/* 예비고1처럼 데일리테스트가 열리는 반: 그날까지 열린 가장 최근 회차를 기본으로 */
+function guessDt(cid, day){ const cn=((HWS&&HWS.classes)||[]).find(c=>String(c.id)===String(cid)); if(!cn) return "";
+  const L=unitsAll().map((x,i)=>({x,i})).filter(o=>/^dt/.test(o.x.id)&&o.x.u.open&&o.x.u.open[cn.name]).filter(o=>o.x.u.open[cn.name].slice(0,10)<=(day||todayKST()));
+  L.sort((a,b)=>a.x.u.open[cn.name].localeCompare(b.x.u.open[cn.name])||a.x.id.localeCompare(b.x.id,"en",{numeric:true}));
+  return L.length?String(L[L.length-1].i):""; }
 function guessBook(cid){   // 반 학생들이 최근 2주에 가장 많이 푼 과
+  const g=guessDt(cid, PF.day); if(g) return g;
   const ms=new Set(membersOf(cid)), lim=Date.now()-14*864e5, w={};
   ALL.forEach(r=>{ if(ms.has(r.student)&&r.scope!=="지필"&&+new Date(r.created_at)>lim) w[r.book]=(w[r.book]||0)+r.total; });
   const top=(Object.entries(w).sort((a,b)=>b[1]-a[1])[0]||[])[0]; const i=unitsAll().findIndex(x=>x.label===top);
@@ -443,13 +458,16 @@ const isDtBi=bi=>bi!==OTHER&&!!unitsAll()[+bi]&&/^dt/.test(unitsAll()[+bi].id);
 function dtCols(bi){ const x=unitsAll()[+bi]; if(!x) return; const P=x.u.pts||{};
   DTP.filter(([p])=>P[p]).forEach(([p,nm])=>{ if(COLS.some(c=>c.part===p&&c.bi===bi)) return;
     const empty=COLS.find(c=>!c.orig&&!c.name&&!Object.keys(PD).some(k=>k.startsWith(c.k+"|")));
-    const c=empty||newCol(""); c.bi=bi; c.name=nm; c.total=String((x.u.paperPts||{})[p]||P[p]); c.part=p; if(!empty) COLS.push(c); }); }
+    const c=empty||newCol(""); c.bi=bi; c.name=nm; c.total=String((x.u.paperPts||{})[p]||P[p]); c.part=p; c.wm=p==="wmean"; if(!empty) COLS.push(c); }); }
+/* 틀린 개수로 넣기(채점할 때 X 표 센 수) ↔ 맞은 개수 */
+const toCorr=(c,raw)=>{ if(raw===""||raw==null) return null; const v=Math.round(+raw); return c.wm&&+c.total>0?(+c.total)-v:v; };
+const toDisp=(c,cor)=>cor==null||cor===""?"":String(c.wm&&+c.total>0?(+c.total)-(+cor):cor);
 function loadCols(){   // 이 반 · 이날 이미 넣은 지필 시험 → 칸으로
   const ms=new Set(membersOf(PF.cid)), g={};
   paperRows().forEach(r=>{ if(!ms.has(r.student)||dKST(r.created_at)!==PF.day) return;
     const dp=/^(wmean|dtv|dtr|dtg)$/.test(r.part)?r.part:"";
     const k=r.book+"\u0001"+r.part_name, o=g[k]=g[k]||{book:r.book,name:r.part_name.replace(/^지필 · /,"").replace(/ \(지필\)$/,""),total:r.total,part:dp,have:{}}; o.have[r.student]=r.correct; });
-  COLS=Object.values(g).map(o=>({k:"c"+(++CK), bi:biOf(o.book), name:o.name, total:String(o.total), part:o.part, orig:{book:o.book,name:o.name,total:o.total,part:o.part}, have:o.have}));
+  COLS=Object.values(g).map(o=>({k:"c"+(++CK), bi:biOf(o.book), name:o.name, total:String(o.total), part:o.part, wm:o.part==="wmean", orig:{book:o.book,name:o.name,total:o.total,part:o.part}, have:o.have}));
   if(isDtBi(PF.bi)) dtCols(PF.bi);
   if(!COLS.length) COLS=[newCol("")];
   PD={};
@@ -466,7 +484,7 @@ function bookOpts(sel){ const L=unitsAll(), groups=[...new Set(L.map(x=>x.b.subj
   return `<option value="${OTHER}"${sel===OTHER?" selected":""}>교재와 상관없는 지필 테스트</option>`+
     groups.map(g=>`<optgroup label="${esc(g)}">${L.map((x,i)=>x.b.subject+" · "+x.b.publisher===g?`<option value="${i}"${String(i)===sel?" selected":""}>${esc(x.u.no)}${x.u.title?" · "+esc(x.u.title):""}</option>`:"").join("")}</optgroup>`).join(""); }
 function drawPaper(){
-  const C=HWS.classes||[], studs=membersOf(PF.cid);
+  APPT=appTakers(); const C=HWS.classes||[], studs=membersOf(PF.cid).sort((a,b)=>(!!APPT[a]-!!APPT[b])||a.localeCompare(b,"ko"));
   $("#p-body").innerHTML=`
   <p style="margin:12px 0 0;font-size:13px;color:var(--ink-2);line-height:1.6">종이로 본 테스트 점수를 <b>숙제 검사표처럼 한 번에</b> 넣어요. 칸 하나 = 시험 하나 · 줄 하나 = 학생.
     <b>저장</b> 한 번이면 그날 <b>데일리 리포트</b>(시험 결과·누적·반평균)에 전부 들어가요. 빈칸 = 그 시험 안 본 학생.
@@ -477,7 +495,7 @@ function drawPaper(){
     <div class="full"><label>새 시험 칸의 기본 교재 · 과 <span style="font-weight:500">(온라인 시험과 같은 과면 같은 리포트에 같이 나와요 · 칸마다 바꿀 수 있어요)</span></label>
       <select id="p-book">${bookOpts(PF.bi)}</select></div>
   </div>
-  ${isDtBi(PF.bi)?`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2,#f4f3f8);font-size:12.5px;line-height:1.6">📝 <b>데일리테스트</b> — 앱으로 안 본 학생은 영역별 <b>맞힌 개수</b>를 넣으면 앱 시험과 똑같이 <b>총점(100점)·반 석차·누적</b>에 들어가요. <button class="btn" data-dtcols="1" style="padding:5px 10px;font-size:12px">＋ 4영역 칸 넣기</button></div>`:""}
+  ${isDtBi(PF.bi)?`<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2,#f4f3f8);font-size:12.5px;line-height:1.6">📝 <b>데일리테스트</b> — 종이로 본 학생만 넣으면 돼요(📱 앱으로 본 학생은 아래쪽). 어휘는 채점하면서 센 <b>틀린 개수</b>를 그대로, 나머지는 <b>맞은 개수</b> (칸마다 바꿀 수 있어요). 저장하면 앱 시험과 똑같이 <b>통과 기준·🏫 남아서 기준·총점(100점)·반 석차·누적</b>에 들어가요. 오른쪽 미리보기에서 바로 확인돼요. <button class="btn" data-dtcols="1" style="padding:5px 10px;font-size:12px">＋ 4영역 칸 넣기</button></div>`:""}
   <div class="chips" style="margin-top:10px"><span style="font-size:12px;font-weight:700;color:var(--ink-3);align-self:center;margin-right:2px">시험 칸 추가</span>
     ${QUICK.map(t=>`<button data-padd="${t}">＋ ${t}</button>`).join("")}<button data-padd="">＋ 직접 입력</button></div>
   <div class="scroll pgrid-wrap" style="margin-top:12px"><table class="pgrid"><thead><tr><th class="pstk">학생</th>
@@ -486,12 +504,13 @@ function drawPaper(){
         <button class="pdel" data-pdel="${c.k}" title="이 시험 칸 지우기">✕</button></div>
       <div style="display:flex;gap:4px;align-items:center;margin-top:5px"><span style="font-size:11px;color:var(--ink-3);white-space:nowrap">만점</span>
         <input class="ptot" data-pcol="${c.k}" data-f="total" type="number" min="1" max="1000" inputmode="numeric" placeholder="문항 수" value="${esc(c.total)}"></div>
+      <div class="pwm" title="채점하면서 센 X 개수를 그대로 넣어도 돼요"><button data-pwm="${c.k}|0" class="${c.wm?"":"on"}">맞은 개수</button><button data-pwm="${c.k}|1" class="${c.wm?"on":""}">틀린 개수</button></div>
       <select class="pbk" data-pcol="${c.k}" data-f="bi" title="교재 · 과">${bookOpts(c.bi)}</select>
-      ${c.orig?`<span class="psv">저장됨</span>`:`<span class="psv new">새 시험</span>`}</th>`).join("")}</tr></thead>
-    <tbody>${studs.length?studs.map((st,ri)=>`<tr><td class="pstk"><b>${esc(st)}</b><a href="report?student=${encodeURIComponent(st)}&day=${PF.day}" target="_blank" rel="noopener">리포트</a></td>
-      ${COLS.map((c,ci)=>`<td><input class="psc" type="number" min="0" inputmode="numeric" data-pc="${c.k}" data-ps="${esc(st)}" data-r="${ri}" data-c="${ci}" placeholder="–"><span class="ppc" data-pp="${c.k}|${esc(st)}"></span></td>`).join("")}</tr>`).join("")
+      ${c.orig?`<span class="psv">저장됨</span>`:`<span class="psv new">새 시험</span>`}</th>`).join("")}${DTU()?`<th class="pch psum">📝 ${esc(DTU().u.no)} 결과 미리보기<div style="font-weight:500;color:var(--ink-3);margin-top:4px;white-space:normal">앱 시험과 똑같이 총점(100점)·판정·🏫 남아서·반 석차를 계산해요</div></th>`:""}</tr></thead>
+    <tbody>${studs.length?studs.map((st,ri)=>`<tr class="${APPT[st]?"byapp":""}"><td class="pstk"><b>${esc(st)}</b>${APPT[st]?`<span class="papp">📱 앱으로 봄</span><br>`:""}<a href="report?student=${encodeURIComponent(st)}&day=${PF.day}" target="_blank" rel="noopener">리포트</a></td>
+      ${COLS.map((c,ci)=>`<td><input class="psc" type="number" min="0" inputmode="numeric" data-pc="${c.k}" data-ps="${esc(st)}" data-r="${ri}" data-c="${ci}" placeholder="${APPT[st]&&c.part&&APPT[st][c.part]?esc(toDisp(c,APPT[st][c.part].c))+"·앱":"–"}"><span class="ppc" data-pp="${c.k}|${esc(st)}"></span></td>`).join("")}${DTU()?`<td class="psum" data-psum="${esc(st)}"></td>`:""}</tr>`).join("")
       :`<tr><td class="pstk">—</td><td colspan="${COLS.length}" class="empty" style="padding:24px">이 반에 학생이 없어요 (반별 관리에서 명단을 넣어 주세요)</td></tr>`}</tbody>
-    <tfoot><tr><td class="pstk">반 평균</td>${COLS.map(c=>`<td class="pavg" data-pavg="${c.k}"></td>`).join("")}</tr></tfoot>
+    <tfoot><tr><td class="pstk">반 평균</td>${COLS.map(c=>`<td class="pavg" data-pavg="${c.k}"></td>`).join("")}${DTU()?`<td class="pavg" id="psum-avg"></td>`:""}</tr></tfoot>
   </table></div>
   <div style="position:sticky;bottom:-20px;z-index:3;background:var(--surface);margin:0 -20px -20px;padding:12px 20px 14px;border-top:1px solid var(--line)">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -499,20 +518,60 @@ function drawPaper(){
     <span style="font-size:12px;color:var(--ink-3)">Enter = 아래 학생 · Tab = 옆 시험</span></div>
     <div class="pmsg" id="p-msg" style="margin-top:6px;min-height:0"></div></div>`;
   document.querySelectorAll(".psc").forEach(i=>{ const c=COLS.find(x=>x.k===i.dataset.pc), st=i.dataset.ps, key=c.k+"|"+st;
-    i.value = key in PD ? PD[key] : (st in c.have ? c.have[st] : ""); });
+    i.value = key in PD ? PD[key] : (st in c.have ? toDisp(c,c.have[st]) : ""); });
   pctSync();
 }
 const colOf=k=>COLS.find(c=>c.k===k);
 function pctSync(){
   COLS.forEach(c=>{ const t=+c.total||0; let n=0, sum=0, bad=0;
-    document.querySelectorAll(`.psc[data-pc="${c.k}"]`).forEach(i=>{ const v=i.value===""?null:+i.value, pp=document.querySelector(`[data-pp="${CSS.escape(c.k+"|"+i.dataset.ps)}"]`);
-      const over=v!==null&&(v<0||(t&&v>t)); i.classList.toggle("bad",over); const st=i.dataset.ps, key=c.k+"|"+st;
-      i.classList.toggle("chg", key in PD && String(PD[key])!==String(st in c.have?c.have[st]:""));
+    document.querySelectorAll(`.psc[data-pc="${c.k}"]`).forEach(i=>{ const raw=i.value===""?null:+i.value, v=toCorr(c,i.value), pp=document.querySelector(`[data-pp="${CSS.escape(c.k+"|"+i.dataset.ps)}"]`);
+      const over=raw!==null&&(raw<0||(t&&raw>t)); i.classList.toggle("bad",over); const st=i.dataset.ps, key=c.k+"|"+st;
+      i.classList.toggle("chg", key in PD && String(PD[key])!==toDisp(c,st in c.have?c.have[st]:""));
       if(over){ bad++; pp.textContent="만점↑"; pp.className="ppc bad"; return; }
       if(v===null||!t){ pp.textContent=""; pp.className="ppc"; return; }
       const pc=Math.round(v/t*100); n++; sum+=pc; const bk=bookOf(c.bi), vd=iVerdict({book:bk.label, unit_id:bk.id, part:c.part||(/단어/.test(c.name||"")?"pw_":"p_"), correct:v, total:t});
-      pp.textContent=pc+"% · "+VN[vd]; pp.title=/단어/.test(c.name||"")&&!c.part?"단어 시험: 틀린 개수 7개까지 통과 · 8~14개 부분재시 · 15개 이상 통재시":""; pp.className="ppc "+(vd==="pass"?"p-hi":vd==="part"?"p-mid":"p-lo"); });
+      pp.textContent=(c.wm?`맞음 ${v} · `:"")+pc+"% · "+VN[vd]; pp.title=/단어/.test(c.name||"")&&!c.part?"단어 시험: 틀린 개수 7개까지 통과 · 8~14개 부분재시 · 15개 이상 통재시":""; pp.className="ppc "+(vd==="pass"?"p-hi":vd==="part"?"p-mid":"p-lo"); });
     const av=document.querySelector(`[data-pavg="${c.k}"]`); if(av) av.innerHTML=n?`<span class="pill ${pctClass(Math.round(sum/n))}">${Math.round(sum/n)}%</span> <span style="font-size:11px;color:var(--ink-3)">${n}명</span>`:""; });
+  sumSync();
+}
+/* ───── 📝 데일리테스트 지필 → 앱 시험과 같은 규칙으로 미리보기 (저장하면 서버 총점·석차·남아서 기준에 그대로 들어감) ───── */
+let APPT={};
+const DTU=()=>{ const bi=isDtBi(PF.bi)?PF.bi:(COLS.find(c=>c.part&&isDtBi(c.bi))||{}).bi; return bi!=null&&isDtBi(bi)?unitsAll()[+bi]:null; };
+const DTPN={wmean:"어휘",dtv:"구문 단어",dtr:"직독직해",dtg:"어법"};
+/* 한 회차 학생별 영역 기록: 처음 본 날의 최고 기록(재시험·오답노트 제외) — 서버 dtStand와 같은 규칙. paperOnly=false면 지필 포함 */
+function dtRec(uid, withPaper){ const pts=(unitsAll().find(x=>x.id===uid)||{u:{}}).u.pts||{}, R={};
+  ALL.forEach(r=>{ if(r.unit_id!==uid||!pts[r.part]||r.scope==="재시험"||/^오답노트|^재시/.test(r.part_name||"")||!(+r.total>0)) return;
+    if(r.scope==="지필"?!withPaper:+r.total!==+pts[r.part]) return;
+    const d=dKST(r.created_at), o=((R[r.student] ||= {})), x=o[r.part];
+    const cc=r.score!=null&&r.score!==""?+r.score:+r.correct;
+    if(!x||d<x.d||(d===x.d&&cc/r.total>x.c/x.t)) o[r.part]={d, c:cc, t:+r.total, paper:r.scope==="지필"}; });
+  return R; }
+function appTakers(){ const U=DTU(); if(!U) return {}; const R=dtRec(U.id,false), o={}; Object.entries(R).forEach(([st,v])=>{ if(Object.keys(v).length) o[st]=v; }); return o; }
+function sumSync(){ const U=DTU(); if(!U) return; const P=U.u.pts||{}, parts=DTP.map(([p])=>p).filter(p=>P[p]), max=parts.reduce((a,p)=>a+P[p],0);
+  const studs=membersOf(PF.cid), cur={};
+  studs.forEach(st=>{ const o={}; parts.forEach(p=>{ const c=COLS.find(c=>c.part===p&&isDtBi(c.bi)&&unitsAll()[+c.bi].id===U.id);
+      if(c){ const key=c.k+"|"+st, raw=key in PD?PD[key]:(st in c.have?toDisp(c,c.have[st]):""), v=toCorr(c,raw); if(v!=null&&v>=0&&v<=+c.total){ o[p]={c:v,t:+c.total,paper:1}; return; } }
+      const a=APPT[st]&&APPT[st][p]; if(a) o[p]={c:a.c,t:a.t}; });
+    cur[st]=o; });
+  // 이전 두 회차 (같은 반 학생 기록, 지필 포함)
+  const dts=unitsAll().filter(x=>/^dt/.test(x.id)&&x.id.localeCompare(U.id,"en",{numeric:true})<0).sort((a,b)=>a.id.localeCompare(b.id,"en",{numeric:true}));
+  const H=dts.slice(-6).map(x=>({x,R:dtRec(x.id,true)}));
+  const vOf=(uid,bk,p,c,t)=>iVerdict({book:bk, unit_id:uid, part:p, correct:c, total:t});
+  const tot={}; studs.forEach(st=>{ const o=cur[st]; if(parts.every(p=>o[p])) tot[st]=parts.reduce((a,p)=>a+o[p].c*P[p]/o[p].t,0); });
+  const L=Object.values(tot).sort((a,b)=>b-a), bk=U.label;
+  studs.forEach(st=>{ const el=document.querySelector(`[data-psum="${CSS.escape(st)}"]`); if(!el) return; const o=cur[st];
+    if(!Object.keys(o).length){ el.innerHTML=`<span style="color:var(--ink-3)">점수를 넣으면 계산돼요</span>`; return; }
+    const v={}; parts.forEach(p=>{ if(o[p]) v[p]=vOf(U.id,bk,p,o[p].c,o[p].t); });
+    const prev=H.filter(h=>h.R[st]&&Object.keys(h.R[st]).length), km=h=>{ const r={}; if(h) Object.entries(h.R[st]).forEach(([p,x])=>{ r[p]=vOf(h.x.id,h.x.label,p,x.c,x.t); }); return r; };
+    const a=km(prev[prev.length-1]), a2=km(prev[prev.length-2]), nf=r=>Object.keys(r).filter(p=>p!=="wmean"&&r[p]==="full");
+    const why=[]; if(v.wmean==="full") why.push("어휘 통재시"); if(nf(v).length>=2) why.push(`통재시 ${nf(v).length}영역`);
+    const same=nf(v).filter(p=>nf(a).includes(p)); if(same.length) why.push(`${same.map(p=>DTPN[p]).join("·")} 2연속 통재시`);
+    if(v.wmean==="part"&&a.wmean==="part"&&a2.wmean==="part") why.push("어휘 부분재시 3연속");
+    const done=st in tot, rk=done?L.filter(x=>x>tot[st]+1e-9).length+1:null, src=parts.some(p=>o[p]&&o[p].paper)?"✍️":"📱";
+    el.innerHTML=`${done?`<b>${Math.round(tot[st]/max*1000)/10}</b>점 · <b>${rk}</b>등<span style="color:var(--ink-3)">/${L.length}명</span>`:`<span style="color:var(--ink-3)">${parts.filter(p=>!o[p]).map(p=>DTPN[p]).join("·")} 빔 → 석차 제외</span>`} ${src}<br>`+
+      parts.filter(p=>v[p]).map(p=>`<span class="vch ${v[p]==="pass"?"p-hi":v[p]==="part"?"p-mid":"p-lo"}">${DTPN[p]} ${VN[v[p]]}</span>`).join("")+
+      (why.length?`<br><span class="stay">🏫 남아서 · ${why.join(" · ")}</span>`:v.wmean==="part"?`<br><span style="color:#b45309;font-weight:800">🏠 어휘 부분재시 → 집에서 인증</span>`:""); });
+  const av=$("#psum-avg"); if(av) av.innerHTML=L.length?`<span class="pill ${pctClass(Math.round(L.reduce((a,b)=>a+b,0)/L.length/max*100))}">${Math.round(L.reduce((a,b)=>a+b,0)/L.length/max*1000)/10}점</span> <span style="font-size:11px;color:var(--ink-3)">${L.length}명</span>`:"";
 }
 $("#paper-open").onclick=openPaper;
 $("#p-close").onclick=()=>$("#pdlg").close();
@@ -521,7 +580,7 @@ $("#pdlg").addEventListener("change",e=>{
   const id=e.target.id;
   if(id==="p-cls"||id==="p-day"){
     if(pDirty()&&!confirm("저장 안 한 점수가 있어요. 버리고 바꿀까요?")){ e.target.value=id==="p-cls"?PF.cid:PF.day; return; }
-    if(id==="p-cls"){ PF.cid=e.target.value; PF.bi=guessBook(PF.cid); } else PF.day=e.target.value||todayKST();
+    if(id==="p-cls"){ PF.cid=e.target.value; PF.bi=guessBook(PF.cid); } else { PF.day=e.target.value||todayKST(); const g=guessDt(PF.cid,PF.day); if(g&&(isDtBi(PF.bi)||PF.bi===OTHER)) PF.bi=g; }
     loadCols(); drawPaper(); }
   else if(id==="p-book"){ PF.bi=e.target.value; COLS.forEach(c=>{ if(!c.orig&&!c.name&&!Object.keys(PD).some(k=>k.startsWith(c.k+"|"))) c.bi=PF.bi; }); if(isDtBi(PF.bi)) dtCols(PF.bi); drawPaper(); }
   else if(e.target.dataset.f==="bi"){ colOf(e.target.dataset.pcol).bi=e.target.value; }
@@ -542,6 +601,8 @@ async function paperPost(body){ const r=await fetch("/api/hw",{method:"POST",hea
   const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||"저장하지 못했어요"); return j; }
 $("#pdlg").addEventListener("click",async e=>{
   if(e.target.closest("[data-dtcols]")){ dtCols(PF.bi); drawPaper(); return; }
+  const wb=e.target.closest("[data-pwm]"); if(wb){ const [k,m]=wb.dataset.pwm.split("|"), c=colOf(k); if(!!c.wm!==(m==="1")){
+      Object.keys(PD).forEach(key=>{ if(key.startsWith(k+"|")&&PD[key]!==""&&+c.total>0) PD[key]=String(+c.total-Math.round(+PD[key])); }); c.wm=m==="1"; drawPaper(); } return; }
   const ad=e.target.closest("[data-padd]"); if(ad){ const nm=ad.dataset.padd;
     const empty=COLS.find(c=>!c.orig&&!c.name&&!Object.keys(PD).some(k=>k.startsWith(c.k+"|")));
     let tg; if(empty){ tg=empty; if(nm) tg.name=nm; } else { tg=newCol(nm); COLS.push(tg); }
@@ -554,7 +615,7 @@ $("#pdlg").addEventListener("click",async e=>{
     COLS=COLS.filter(x=>x!==c); if(!COLS.length) COLS=[newCol("")]; drawPaper(); return; }
   if(e.target.closest("#p-save")){
     const msg=$("#p-msg"), studs=membersOf(PF.cid), cls=(HWS.classes||[]).find(c=>String(c.id)===PF.cid);
-    const val=(c,st)=>{ const key=c.k+"|"+st, v=key in PD?PD[key]:(st in c.have?c.have[st]:""); return v===""||v==null?null:Math.round(+v); };
+    const val=(c,st)=>{ const key=c.k+"|"+st; if(key in PD) return toCorr(c,PD[key]); const v=st in c.have?c.have[st]:""; return v===""||v==null?null:Math.round(+v); };
     const work=COLS.filter(c=>c.orig||studs.some(st=>val(c,st)!==null));
     const err=t=>{ msg.style.color="var(--no)"; msg.textContent=t; };
     if(!work.length) return err("넣은 점수가 없어요");
@@ -562,7 +623,7 @@ $("#pdlg").addEventListener("click",async e=>{
       const lab=c.name||"(이름 없음)";
       if(!c.name) return err("시험 이름이 빈 칸이 있어요");
       if(!(+c.total>0)) return err(`'${lab}' 만점(문항 수)을 넣어 주세요`);
-      if(studs.some(st=>{ const v=val(c,st); return v!==null&&(v<0||v>+c.total); })) return err(`'${lab}'에 만점보다 큰 점수가 있어요`);
+      if(studs.some(st=>{ const v=val(c,st); return v!==null&&(v<0||v>+c.total); })) return err(`'${lab}'에 만점보다 큰 ${c.wm?"틀린 개수":"점수"}가 있어요`);
     }
     const names=work.map(c=>bookOf(c.bi).label+"|"+c.name); if(new Set(names).size!==names.length) return err("같은 교재에 같은 시험 이름이 두 칸 있어요");
     const b=e.target.closest("#p-save"); b.disabled=true; msg.style.color="var(--ink-3)";
