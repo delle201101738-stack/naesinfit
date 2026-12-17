@@ -1,6 +1,33 @@
 {
  "books": [
   {
+   "id": "nvw26",
+   "grade": "고1",
+   "subject": "2026 겨울 정규 어휘",
+   "publisher": "능률 VOCA 수능 고난도",
+   "units": [
+    {
+     "id": "nvw0103",
+     "no": "DAY 01–03",
+     "title": "단어 TEST 70개 (120개 중 랜덤)",
+     "file": "content/nvw0103.json",
+     "pts": {
+      "wmean": 70
+     },
+     "total": 70,
+     "labels": {},
+     "verdict": {
+      "wmean": {
+       "wrong": [
+        7,
+        14
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
    "id": "ce2-ne",
    "grade": "고1",
    "subject": "공통영어 2",
@@ -2194,20 +2221,10 @@
    "v2609k"
   ],
   "경인고1": [
-   "ce2ne03",
-   "ce2ne04",
-   "m1610g1",
-   "m1610g2",
-   "m1610g3"
+   "nvw0103"
   ],
   "신서고1": [
-   "ce2ybm03",
-   "ce2ybm04",
-   "m1510w",
-   "m1510g1",
-   "m1510g2",
-   "m1510g3",
-   "m1510g4"
+   "nvw0103"
   ],
   "예비고1 월금": [
    "dt11",
