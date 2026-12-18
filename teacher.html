@@ -897,6 +897,21 @@ function renderIns(){
     ${sSec("📲","부분재시 · 집에서 완료 후 선생님께 인증",partS.length,partS.length?partS.map(st=>nameRow(st,partL.filter(r=>r.student===st).map(r=>rowLine(r,"부분재시")).join("<br>"))).join(""):`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">없어요 👏</div>`)}
     ${sSec("📚","숙제 미완",hwMiss.length,!H.its.length?`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">${dd} 숙제가 없어요.</div>`:hwMiss.length?hwMiss.map(x=>sRow(x.st,chip(`${x.pct}% · ${r1(x.s)}/${x.n}${x.pend?` · 검사 전 ${x.pend}`:""}`,x.pct<70?"no":"mut")+(x.pct<70?chip("🏫 남아서","no"):"")+hwTodo(x))).join(""):`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">${hwPer.length?"모두 다 해 왔어요 👏":"아직 검사 기록이 없어요."}</div>`)}
   </div>`;
+  // 📵 시험 중 화면 이탈 (학생 앱이 데일리테스트 본 시험·재시·레벨테스트 중 다른 앱·탭으로 나간 기록) — 1번 경고, 2번째 자동 제출
+  const awJ=v=>{ if(!v) return null; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ return null; } } return v&&+v.n>0?v:null; };
+  const AWM={}; ALL.forEach(r=>{ const a=awJ(r.away); if(!a||iDk(r.created_at)!==day||(inSet&&!inSet.has(r.student))) return;
+    const re=r.scope==="재시험", k=r.student+"|"+r.unit_id+"|"+(re?r.part:"본");
+    const o=AWM[k] ||= {s:r.student, u:r.unit_id, re, part:r.part, n:0, ev:[]}; if(+a.n>o.n){ o.n=+a.n; o.ev=a.ev||[]; } });
+  const awL=Object.values(AWM).sort((a,b)=>b.n-a.n||a.s.localeCompare(b.s,"ko"));
+  const awS=[...new Set(awL.map(x=>x.s))];
+  const hm=t=>{ const d=new Date(t),p=n=>String(n).padStart(2,"0"); return `${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const awWhat=x=>(/^dt/.test(x.u||"")?uNo(x.u):x.u)+(x.re?` 재시(${AN(x.part)})`:x.u==="lv01"?" 레벨테스트":" 본 시험");
+  const awEv=x=>(x.ev||[]).map(e=>`${hm(e[0])}${e[1]==null?"":` (${e[1]}초)`}`).join(", ");
+  if(awS.length) L.unshift(insLine("📵",`<b style="color:var(--no)">시험 중 화면 이탈 ${awS.length}명</b> — ${awS.map(st=>{ const n=Math.max(...awL.filter(x=>x.s===st).map(x=>x.n)); return `${esc(st)} <span style="color:var(--ink-3)">(${n}번${n>=2?" · 자동 제출":""})</span>`; }).join(", ")}`));
+  const awCopy=`[${clsName} ${dd}] 시험 중 화면 이탈 ${awS.length}명\n`+awL.map(x=>`- ${x.s}: ${awWhat(x)} ${x.n}번${x.n>=2?" (자동 제출)":""} · ${awEv(x)}`).join("\n");
+  const awayCard=awS.length?`<div class="card" style="padding:16px 20px;margin-top:12px;border:2px solid var(--no)">${ttl("📵 시험 중 화면 이탈",awS.length,insCopyBtn("aw",awCopy))}
+    <div style="font-size:12px;color:var(--ink-3)">다른 앱·탭·알림 확인 등으로 시험 화면을 벗어난 기록 · 1번은 경고, 2번째면 자동 제출 · 시각(머문 시간)</div>
+    ${awL.map(x=>nameRow(x.s,`${chip(`${awWhat(x)} · ${x.n}번`,"no")}${x.n>=2?chip("자동 제출","no"):""}<div style="font-size:12.5px;color:var(--ink-2);margin-top:2px">${esc(awEv(x))}</div>`)).join("")}</div>`:"";
   const stayCard=`<div class="card" style="padding:16px 20px;margin-top:12px;border:2px solid ${stayL.length?"var(--no)":"var(--line)"}">${ttl("🏫 남아서 하고 가기",stayL.length,insCopyBtn("st",stayCopy))}
     <div style="font-size:12px;color:var(--ink-3)">사유가 여러 개인 학생은 해당 칸마다 나와요 · 연속 재시 학생은 ✍️ 버튼으로 학부모 코멘트를 AI로 쓸 수 있어요</div>
     ${sDT.length?sSec("📝","단어 뜻 쓰기 통재시 · 단어 외 통재시 2영역 이상",sDT.length,sDT.map(x=>sRow(x.s,dtChips(x)+(x.hw?chip(`+ 숙제 ${x.hw.pct}%`,"mut"):""))).join("")):""}
@@ -917,6 +932,7 @@ function renderIns(){
       ${WT.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-3)">많이 틀린 문항 TOP ${WT.length}</summary>
         ${WT.map(x=>`<div class="wrongrow"><b>${esc(x.l||"")}</b> <span style="color:var(--ink-3);font-size:12px">${esc(PARTNAMES[x.p]||x.p)}${x.no?" · "+esc(x.no):""}</span> — <b style="color:var(--no)">${x.n.size}명</b> 틀림 · <span class="k">정답</span><span class="good">${esc(x.r||"")}</span></div>`).join("")}</details>`:""}
     </div>
+    ${awayCard}
     ${stayCard}
     ${noteCard}
     ${cmp}
