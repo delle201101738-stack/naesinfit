@@ -523,6 +523,50 @@ async function setHwNote(s, d, note){
   await api({action:"hwnote.set",class_id:CUR,day:d,student:s,note});
   DB.hwnotes=(DB.hwnotes||[]).filter(x=>!(+x.class_id===CUR&&x.day===d&&x.student===s));
   if(note.trim()) DB.hwnotes.push({class_id:CUR,day:d,student:s,note:note.trim()}); }
+/* ⚡ 빠른 검사 (하루 보기): 안 한 애(숙제별) · 결석·면제 · 총평 나갈 애만 고르고 [저장 · 나머지 전원 완료] 한 번 — 12-18 선생님 요청 */
+const QK={day:"",no:{},sk:{},cm:{}};
+function qkReset(d){ if(QK.day!==d){ QK.day=d; QK.no={}; QK.sk={}; QK.cm={}; } }
+function qkHTML(mem, cols, chk){
+  const its=cols.filter(it=>!it.link); if(!its.length) return "";
+  qkReset(GR.day);
+  const chipS=(grp,s,on,bg)=>`<button class="chip${on?" on":""}" data-qk="${grp}" data-qs="${esc(s)}" style="padding:7px 11px;font-size:13px${on&&bg?";background:"+bg:""}">${esc(s)}</button>`;
+  const noRows=Object.keys(QK.no).map(s=>`<div class="row" style="gap:6px;margin-top:6px;align-items:center"><b style="min-width:72px;font-size:13px;color:var(--no)">${esc(s)}</b>
+      ${its.map((it,i)=>{ const on=QK.no[s].has(+it.id); return `<button class="chip${on?" on":""}" data-qkit="${+it.id}" data-qs="${esc(s)}" style="padding:6px 10px;font-size:12.5px${on?";background:var(--no)":""}" title="${esc(it.title)}">${i+1}. ${esc(it.title.slice(0,14))}${on?" ❌":""}</button>`; }).join("")}
+      ${QK.no[s].size?"":`<small style="color:var(--no)">← 안 한 숙제를 눌러 주세요</small>`}</div>`).join("");
+  const cmRows=Object.keys(QK.cm).map(s=>`<div style="margin-top:6px"><b style="font-size:13px">${esc(s)}</b><textarea class="gnote" data-gn="${esc(s)}" data-gnd="${GR.day}" rows="2" placeholder="${esc(s)} 숙제 총평 · 학부모 리포트에 나가요 (칸 밖을 누르면 바로 저장)">${esc(hwNote(s,GR.day))}</textarea></div>`).join("");
+  const nNo=Object.keys(QK.no).length, nSk=Object.keys(QK.sk).length, nCm=Object.keys(QK.cm).length;
+  const rest=mem.filter(s=>!QK.no[s]&&!QK.sk[s]);
+  const todo=rest.reduce((n,s)=>n+its.filter(it=>!chk[it.id+"|"+s]).length,0);
+  return `<div class="card" style="padding:14px 16px;margin-bottom:12px;border:2px solid var(--accent)">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><b style="font-size:15px">⚡ 빠른 검사 · ${fmtD(GR.day)}</b><small class="note">안 한 애·결석·총평 나갈 애만 고르고 맨 아래 버튼 한 번 → 나머지는 전부 완료</small></div>
+    <div style="margin-top:10px;font-size:13px;font-weight:800;color:var(--no)">❌ 안 한 애 ${nNo?nNo+"명":""} <small style="font-weight:600;color:var(--ink-3)">이름 누르고 → 안 한 숙제 번호만 누르기</small></div>
+    <div class="chips" style="margin-top:6px;gap:6px">${mem.map(s=>chipS("no",s,!!QK.no[s],"var(--no)")).join("")}</div>${noRows}
+    <div style="margin-top:12px;font-size:13px;font-weight:800;color:var(--ink-2)">➖ 결석·면제 ${nSk?nSk+"명":""} <small style="font-weight:600;color:var(--ink-3)">그날 숙제 전부 면제</small></div>
+    <div class="chips" style="margin-top:6px;gap:6px">${mem.map(s=>chipS("sk",s,!!QK.sk[s],"var(--ink-3)")).join("")}</div>
+    <div style="margin-top:12px;font-size:13px;font-weight:800">📝 총평 나갈 애 ${nCm?nCm+"명":""} <small style="font-weight:600;color:var(--ink-3)">이름 누르면 칸이 열려요 · 나머지는 총평 없이 나가요</small></div>
+    <div class="chips" style="margin-top:6px;gap:6px">${mem.map(s=>chipS("cm",s,QK.cm[s]!==undefined)+(hwNote(s,GR.day)&&QK.cm[s]===undefined?"":"")).join("")}</div>${cmRows}
+    <div class="row" style="margin-top:14px;gap:8px;align-items:center"><button class="btn pri" id="qk-save">✅ 저장 · 나머지 ${rest.length}명 전원 완료</button>
+      <small class="note">숙제 ${its.length}개 · 아직 검사 안 한 칸 ${todo}개가 완료로 들어가요 (이미 일부·면제로 검사한 칸은 그대로)${cols.length>its.length?" · 🔗 앱 연결 숙제는 자동 검사라 빼요":""}</small></div>
+  </div>`;
+}
+async function qkSave(){
+  const mem=DB.members.filter(m=>+m.class_id===CUR).map(m=>m.student);
+  const its=DB.items.filter(i=>+i.class_id===CUR&&i.day===GR.day&&!i.link);
+  const bad=Object.keys(QK.no).filter(s=>!QK.no[s].size);
+  if(bad.length){ alert(`${bad.join(", ")} — 안 한 숙제 번호를 골라 주세요 (전부 했으면 이름을 다시 눌러 빼 주세요)`); return; }
+  const btn=$("#qk-save"); if(btn){ btn.disabled=true; btn.textContent="저장 중…"; }
+  let nNo=0,nSk=0,nDone=0,err=0;
+  for(const s of mem) for(const it of its){
+    const cur=DB.checks.find(k=>+k.item_id===+it.id&&k.student===s);
+    try{
+      if(QK.sk[s]){ if(!cur||cur.status!=="skip"){ await setCheck(it.id,s,"skip"); nSk++; } }
+      else if(QK.no[s]&&QK.no[s].has(+it.id)){ if(!cur||cur.status!=="none"){ await setCheck(it.id,s,"none"); nNo++; } }
+      else if(!cur){ await setCheck(it.id,s,"done"); nDone++; }
+    }catch(e){ err++; }
+  }
+  QK.no={}; QK.sk={}; QK.cm={};   // 총평은 칸 밖을 누를 때 이미 저장됨(data-gn change)
+  await load(); render(); toast(`완료 ${nDone}칸 · 안 함 ${nNo}칸 · 면제 ${nSk}칸 저장했어요${err?` (실패 ${err})`:""}`,4000);
+}
 function gridHTML(mem, items, chk){
   const cols=gridItems(items);
   const head=`<div class="sec"><h2>한 번에 검사 (표)</h2><span class="note">칸을 누를 때마다 ✅완료 → 🟡일부 → ❌안 함 → ➖면제 → 미검사 · 바로 저장</span></div>${sheetBar()}
@@ -539,14 +583,14 @@ function gridHTML(mem, items, chk){
       ${msBtns(it,s,k)}${k.memo&&!k.auto?`<small class="gmo" title="예전 숙제별 메모">${esc(k.memo)}</small>`:""}</td>`; };
   const nd=noteDay(cols), nh=`📝 총평 · ${fmtD(nd)}`;
   const ncell=s=>`<textarea class="gnote" data-gn="${esc(s)}" data-gnd="${nd}" rows="3" placeholder="${esc(s)} 숙제 총평 (예: 어법 오답 정리 미흡, 단어 셀프테스트 꼼꼼함 · 학부모 리포트에 나가요)">${esc(hwNote(s,nd))}</textarea>`;
-  if(NARROW()) return head+`<div class="mcards">${mem.map(s=>`<div class="mcard"><div class="mh"><b>${esc(s)}</b><span data-bell="${esc(s)}"></span><span class="rr" data-rr="${esc(s)}"></span></div>
+  if(NARROW()) return head+(GR.mode==="day"?qkHTML(mem,cols,chk):"")+`<div class="mcards">${mem.map(s=>`<div class="mcard"><div class="mh"><b>${esc(s)}</b><span data-bell="${esc(s)}"></span><span class="rr" data-rr="${esc(s)}"></span></div>
       ${cols.map(it=>{ const k=chk[it.id+"|"+s]||{}, st=k.status||"";
         return `<div class="mi"><span style="flex:1;min-width:0">${fmtD(it.day).replace(/ \(.\)/,"")} · <b data-tedit="${it.id}" style="font-weight:600">${esc(it.title)}<i class="pen">✏️</i></b>${msRows(it,s,k)}</span><button class="gc ${st}" data-gc="${it.id}" data-gs="${esc(s)}">${ICON[st]}<span>${ST[st]||"미검사"}</span></button></div>`; }).join("")}
       <div class="gnw"><b>${nh}</b>${ncell(s)}</div>
       <div class="row" style="margin-top:8px;gap:6px"><a class="btn sm" href="report?student=${encodeURIComponent(s)}${GR.mode==="day"?`&day=${GR.day}`:""}" target="_blank" rel="noopener">리포트</a><button class="btn sm" data-tcopy="${esc(s)}" data-tday="${GR.mode==="day"?GR.day:""}">학부모 링크 복사</button></div></div>`).join("")}
     </div><div hidden>${cols.map(it=>`<span data-cc="${it.id}"></span>`).join("")}</div>
     <div class="row" style="margin-top:10px">${cols.filter(it=>!it.link).map(it=>`<button class="btn sm" data-gall="${it.id}">${esc(it.title.slice(0,12))} · 미검사 → 완료</button>`).join("")}</div>`;
-  return head+`<div class="card scroll"><table class="grid">
+  return head+(GR.mode==="day"?qkHTML(mem,cols,chk):"")+`<div class="card scroll"><table class="grid">
     <thead><tr><th class="stk">학생</th>${cols.map(it=>`<th class="gh${msOf(it).length?" wide":""}"><span class="gd">${fmtD(it.day)}</span><b data-tedit="${it.id}" title="눌러서 제목 고치기${it.memo?" · "+esc(it.memo):""}">${esc(it.title)}<i class="pen">✏️</i></b>${msOf(it).length?`<span class="ghm">${msOf(it).map((x,i)=>`<i>${CIRC[i]} ${esc(x)}</i>`).join("")}</span>`:""}${it.link?`<span style="display:block;font-size:11px;color:var(--accent);font-weight:700">🔗 자동 검사 · ${(typeof it.link==="string"?JSON.parse(it.link):it.link).min||80}점↑</span>`:""}
       ${it.link?"":`<button class="gall" data-gall="${it.id}">미검사 → 완료</button>`}<button class="gall" data-del="${it.id}" style="color:var(--no)">🗑 삭제</button></th>`).join("")}<th class="gh">완료</th><th class="gh gnh">${nh}<span class="ghm"><i>학생마다 한 칸 · 학부모 리포트에 나가요</i></span></th></tr></thead>
     <tbody>${mem.map(s=>`<tr><td class="stk"><b>${esc(s)}</b><span data-bell="${esc(s)}"></span><a href="report?student=${encodeURIComponent(s)}${GR.mode==="day"?`&day=${GR.day}`:""}" target="_blank" rel="noopener">리포트</a><button class="cpy" data-tcopy="${esc(s)}" data-tday="${GR.mode==="day"?GR.day:""}">학부모 링크 복사</button></td>
@@ -1273,6 +1317,13 @@ document.addEventListener("click",async e=>{
     gc.className="gc "+nx; gc.innerHTML=`${ICON[nx]}<span>${ST[nx]||(gc.closest(".mcard")?"미검사":"")}</span>`;
     try{ await setCheck(it,st,nx); gridStats(); }catch(err){ alert(err.message); render(); }
     return; }
+  const qk=t.closest("[data-qk]"); if(qk){ const g=qk.dataset.qk, s=qk.dataset.qs;
+    if(g==="no"){ if(QK.no[s]) delete QK.no[s]; else { QK.no[s]=new Set(); delete QK.sk[s]; } }
+    else if(g==="sk"){ if(QK.sk[s]) delete QK.sk[s]; else { QK.sk[s]=1; delete QK.no[s]; } }
+    else if(g==="cm"){ if(QK.cm[s]!==undefined) delete QK.cm[s]; else QK.cm[s]=1; }
+    render(); return; }
+  const qki=t.closest("[data-qkit]"); if(qki){ const set=QK.no[qki.dataset.qs]; if(set){ const id=+qki.dataset.qkit; set.has(id)?set.delete(id):set.add(id); } render(); return; }
+  if(t.closest("#qk-save")){ await qkSave(); return; }
   const ga=t.closest("[data-gall]"); if(ga){ const it=+ga.dataset.gall, mem=DB.members.filter(m=>+m.class_id===CUR).map(m=>m.student);
     const todo=mem.filter(s=>!DB.checks.find(k=>+k.item_id===it&&k.student===s));
     for(const s of todo){ try{ await setCheck(it,s,"done"); }catch(err){} }
