@@ -1610,7 +1610,7 @@ function oddItems(part, arr){
 }
 /* 🚫 범위 아님: 학생이 '범위 아님'으로 뺀 문항은 점수에서 제외하고, 다음부터는 출제하지 않음 (준비 화면에서 되돌리기) */
 const oorKey = (part, it) => `${UNIT?UNIT.id:"_"}|${part}|${wkey(it)}`;
-const isOOR = (part, it) => !(C&&C.allInOne) && !!(S.oor||{})[oorKey(part,it)];   // 데일리테스트는 범위 아님 없음
+const isOOR = (part, it) => false;   // 🚫 범위 아님 기능 없앰 (12-18 선생님) — 예전에 뺀 문항도 다시 나옴
 const oorList = part => (itemsOf(part,"all")||[]).filter(it=>isOOR(part,it));
 const itemsOfX = (part, scope) => { const a=itemsOf(part, scope).filter(it=>!isOOR(part,it)); return oddOn(part) ? oddItems(part, a) : a; };
 function scopeCounts(part){
@@ -2135,7 +2135,6 @@ function renderQ(){
       <div style="font-size:30px">🚫</div><div style="font-size:16px;font-weight:800;margin-top:6px">범위 아님으로 뺐어요</div>
       <div style="font-size:13px;color:var(--ink-3);margin-top:6px;line-height:1.6">이 문항은 <b>점수에서 제외</b>되고 다음부터 나오지 않아요.</div>
       <button class="btn-sm" style="margin-top:14px;padding:9px 16px" data-oorx="1">↩ 되돌리기 (다시 풀기)</button></div>`;
-  else if(!Q.review && !Q.re && !(C&&C.allInOne)) body+=`<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="wdel" data-oor="1" style="opacity:.85">🚫 시험 범위 아님 · 빼고 풀기</button></div>`;
   $("#quiz-body").innerHTML=body;
   tqStart();
   if(part==="write" || part==="twrite" || part==="mwrite" || (part==="arrange" && S.arrMode==="type")){
