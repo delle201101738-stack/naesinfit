@@ -68,13 +68,14 @@ async function judge(items) {
   return list.map((x, j) => out[keys[j]] ? { i: x.i, ok: !!out[keys[j]].ok, why: out[keys[j]].why || "" } : { i: x.i, ok: false, why: "", none: true });
 }
 
-// 📵 시험 중 화면 이탈 기록 정리 {n, ev:[[시각ms, 초|null]]} — 없으면 null
+// 📵 시험 중 화면 이탈 기록 정리 {n, ev:[[시각ms, 초|null]], ps:[⏸ 멈춤]} — 없으면 null
 function awayOf(a) {
   if (!a || typeof a !== "object") return null;
   const n = Math.max(0, Math.min(99, Math.round(Number(a.n) || 0)));
-  if (!n) return null;
-  const ev = (Array.isArray(a.ev) ? a.ev : []).slice(-30).map(e => [Math.round(Number(e && e[0]) || 0), e && e[1] != null && isFinite(e[1]) ? Math.max(0, Math.min(86400, Math.round(Number(e[1])))) : null]);
-  return JSON.stringify({ n, ev });
+  const L = x => (Array.isArray(x) ? x : []).slice(-30).map(e => [Math.round(Number(e && e[0]) || 0), e && e[1] != null && isFinite(e[1]) ? Math.max(0, Math.min(86400, Math.round(Number(e[1])))) : null]);
+  const ev = L(a.ev), ps = L(a.ps);   // ps = ⏸ 쉬는 시간 멈춤(나가기 버튼, 이탈로 안 셈)
+  if (!n && !ps.length) return null;
+  return JSON.stringify(ps.length ? { n, ev, ps } : { n, ev });
 }
 
 export default async function handler(req, res) {
