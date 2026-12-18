@@ -239,6 +239,7 @@ input::placeholder,textarea::placeholder{color:var(--ink-3); opacity:1}
 /* ─────────── quiz ─────────── */
 .q-top{position:sticky; top:0; z-index:30; background:var(--surface); border-bottom:1px solid var(--line)}
 .q-top-in{display:grid; grid-template-columns:44px 44px 1fr auto; align-items:center; height:56px; padding-right:16px}
+.q-top-in.pz{grid-template-columns:44px auto 1fr auto; column-gap:10px}
 .q-count{font-size:13.5px; font-weight:700; color:var(--ink-2)}
 .q-count b{color:var(--accent); font-size:16px}
 .q-timer{font-size:13px; font-weight:700; color:var(--ink-3); padding:5px 11px; border-radius:var(--r-pill); background:var(--surface-2)}
@@ -1471,7 +1472,7 @@ function renderHome(){
       <span class="ci" style="background:var(--accent);color:#fff;font-size:20px">📝</span>
       <span style="flex:1"><span class="t" style="font-size:16px">${esc((GH&&GH[0]&&GH[0].t)||"전체")} 응시</span>
         <span class="s">${LP.map(p=>esc(labelOf(p.id).replace(/\s*\(.*\)\s*$/,""))).join(" → ")} · 이어서 한 번에 · <span class="num">${tp}개 채점</span></span>
-        <span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">📵 시험 중 다른 앱·탭으로 나가면 선생님께 기록돼요 · ${AWAY_MAX}번 나가면 바로 자동 제출 · 붙여넣기 금지</span>
+        <span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">📵 시험 중 다른 앱·탭으로 나가면 선생님께 기록돼요 · ${AWAY_MAX}번 나가면 바로 자동 제출 · 붙여넣기 금지<br>⏱ 시간 안에 못 풀면 위 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 풀기 — 이건 이탈로 안 셈</span>
         ${C.lvl&&C.limitMin?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">⏱ 제한 시간 ${C.limitMin}분 · 시작하면 시간이 멈추지 않아요 (나갔다 와도 계속 흘러가요) · 시간이 끝나면 자동 제출</span>`:""}
         ${(S.dtr||{})[UNIT.id]?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--accent)">총점 ${S.dtr[UNIT.id].p100}점${S.dtr[UNIT.id].done?` · ${esc(S.dtr[UNIT.id].cls)} ${S.dtr[UNIT.id].rank}등 / ${S.dtr[UNIT.id].n}명`:""}</span>`:""}</span>${svg("chev","go")}</button>
       ${LP.some(p=>bestOf()[p.id])?`<div style="padding:4px 16px 12px">${LP.map(p=>{ const b=bestOf()[p.id]; return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px">
@@ -1789,7 +1790,7 @@ function startQuiz(opts){
   if(!opts.review && dtLocked()){ toast(dtLockMsg(),3200); return; }
   { const k=rsKey(opts), sv=rsAll()[k];
     if(sv && (opts.review || opts.re || sv.scope===sel.scope)){
-      if(sv.q&&sv.q.away&&sv.q.away.n&&C&&C.allInOne){ rsResume(k); return; }   // 📵 화면 이탈 기록이 있으면 처음부터 다시 못 함
+      if(sv.q&&sv.q.away&&(sv.q.away.n||(sv.q.away.ps||[]).length)&&C&&C.allInOne){ rsResume(k); return; }   // 📵 화면 이탈·⏸ 멈춤 기록이 있으면 처음부터 다시 못 함
       if(confirm(`풀다 만 시험이 있어요 (${sv.n}문제 중 ${sv.i+1}번째에서 멈춤).\n이어서 풀까요?\n\n[취소]를 누르면 처음부터 새로 풀어요.`)){ rsResume(k); return; }
       rsDel(k);
     } }
@@ -1862,9 +1863,9 @@ function tick(){ if(!Q)return; const s=Math.floor((Date.now()-Q.t0)/1000), dl=Q.
     return; }
   $("#q-timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
 $("#quiz-prev").onclick=()=>{ if(Q && Q.i>0){ Q.i--; renderQ(); window.scrollTo(0,0); } };
-$("#quiz-exit").onclick=()=>{ if(guardOn()){ const n=((Q.away||{}).n||0)+1;
-    if(!confirm(n>=AWAY_MAX?`지금 나가면 화면 이탈 ${n}번째라 바로 자동 제출돼요.\n나갈까요?`:`시험 중에 나가면 '화면 이탈'로 선생님께 기록돼요 (${n}/${AWAY_MAX}).\n${AWAY_MAX}번이 되면 자동 제출돼요. 나갈까요?`)) return;
-    awayAdd(Date.now(),0); if(Q.forced){ awayAfter(); return; } }
+$("#quiz-exit").onclick=()=>{ if(guardOn()){   // ⏱ 시간초과로 잠시 나가기: 시간 안에 못 풀어서 쉬는 시간에 이어 풀기 — 화면 이탈로 안 셈, 멈춘 시각만 선생님께 기록
+    if(!confirm("⏱ 시간초과로 잠시 나갈까요?\n쉬는 시간에 이어서 풀 수 있어요. 화면 이탈로 세지 않아요.\n(나간 시각·시간은 선생님께 기록돼요)")) return;
+    Q.away ||= {n:0,ev:[]}; (Q.away.ps ||= []).push([Date.now(),null]); if(Q.away.ps.length>30) Q.away.ps=Q.away.ps.slice(-30); }
   else if(!confirm("나갈까요?\n푼 데까지 저장돼서, 다시 들어오면 이어서 풀 수 있어요.")) return;
   tqStop();rsSave();clearInterval(Q.timer);Q=null;renderHome();go("home"); };
 
@@ -1894,6 +1895,7 @@ function rsResume(k){ const sv=rsAll()[k]; if(!sv) return false;
   Q.i=Math.min(Math.max(0,Q.i|0),Q.items.length-1);
   $("#q-total").textContent=Q.items.length;
   Q.timer=setInterval(tick,1000); tick();
+  { const ps=Q.away&&Q.away.ps, l=ps&&ps[ps.length-1]; if(l&&l[1]==null){ l[1]=Math.round((Date.now()-l[0])/1000); rsSave(); } }   // ⏸ 멈춘 시간
   renderQ(); go("quiz");
   if(Q.forced&&C&&C.allInOne&&!Q.review){ awayAfter(); return true; }
   toast(`${Q.i+1}번부터 이어서 풀어요${Q.away&&Q.away.n?` · 📵 화면 이탈 ${Q.away.n}/${AWAY_MAX}`:""}`); return true; }
@@ -1905,6 +1907,11 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 /* 📵 시험 화면 이탈 감시 — 데일리테스트(본 시험·재시)·레벨테스트: 다른 앱·탭으로 나가면 기록 · 1번은 경고 · 2번째면 바로 자동 제출
    (웹 페이지라 다른 앱 실행 자체는 못 막음 → 나간 걸 잡아서 기록·벌칙) · 붙여넣기 금지 */
 const AWAY_MAX=2;
+const EXIT_SVG=`<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+const guardTest=()=>!!(Q&&!Q.review&&C&&C.allInOne&&(Q.all||Q.re));
+function exitBtnSet(){ const b=$("#quiz-exit"); if(!b) return; const g=guardTest();   // 감시 시험: ✕ 대신 '시간초과로 잠시 나가기' 글자 버튼
+  if(g&&!b.dataset.pause){ b.dataset.pause="1"; b.innerHTML="⏱ 시간초과로 잠시 나가기"; b.setAttribute("aria-label","시간초과로 잠시 나가기"); b.style.cssText="width:auto;padding:0 11px;font-size:12.5px;font-weight:800;color:var(--no);border:1.5px solid var(--no);border-radius:999px;white-space:nowrap;height:34px"; b.parentNode.classList.add("pz"); }
+  else if(!g&&b.dataset.pause){ delete b.dataset.pause; b.innerHTML=EXIT_SVG; b.setAttribute("aria-label","나가기"); b.style.cssText=""; b.parentNode.classList.remove("pz"); } }
 const guardOn=()=>!!(Q&&!Q.review&&!Q.detail&&!Q.judging&&C&&C.allInOne&&(Q.all||Q.re)&&$("#s-quiz").classList.contains("on"));
 const AW={hid:0,bl:0,dlg:0};
 ["confirm","alert","prompt"].forEach(f=>{ const o=window[f].bind(window); window[f]=(...a)=>{ AW.dlg++; try{ return o(...a); } finally{ setTimeout(()=>{ AW.dlg=Math.max(0,AW.dlg-1); },400); } }; });
@@ -1950,6 +1957,7 @@ document.getElementById("resume-slot").addEventListener("click",e=>{
   const b=e.target.closest("[data-rs]"); if(b && !rsResume(b.dataset.rs)) renderResume(); });
 
 function renderQ(){
+  exitBtnSet();
   const it=Q.items[Q.i], part=Q.pl[Q.i], a=Q.ans[Q.i];
   $("#q-now").textContent=Q.i+1;
   const pv=$("#quiz-prev"); pv.style.opacity=Q.i?"1":".25"; pv.style.pointerEvents=Q.i?"auto":"none";
@@ -3011,7 +3019,7 @@ function lvlCardHTML(secs){ const L=allSecs(), TT=L.reduce((n,x)=>n+x.t,0), TC=L
     <div style="margin-top:12px;padding:12px;border-radius:14px;background:var(--surface-2);font-size:13.5px;font-weight:700;line-height:1.6">수고했어요! 👏 결과는 선생님께 전송됐어요.<br><span style="font-weight:600;color:var(--ink-3)">선생님이 결과를 보고 반 배정을 안내해 드려요.</span></div>
     <div class="score-sub num" style="margin-top:10px">${Math.floor(secs/60)}분 ${secs%60}초</div>
     ${awayNote()}<div id="send-state" style="margin-top:12px;font-size:12.5px"></div>`; }
-const awayNote=()=>Q&&Q.away&&Q.away.n?`<div style="margin-top:12px;padding:12px;border-radius:14px;border:2px solid var(--no);color:var(--no);font-weight:800;font-size:14px">📵 시험 중 화면 이탈 ${Q.away.n}번${Q.forced?" · 자동 제출됨":""}<div style="font-size:12px;font-weight:600;margin-top:2px">선생님께 기록됐어요</div></div>`:"";
+const awayNote=()=>Q&&Q.away&&!Q.away.n&&(Q.away.ps||[]).length?`<div style="margin-top:12px;font-size:12.5px;font-weight:700;color:var(--ink-3)">⏱ 시간초과로 잠시 나가기 ${Q.away.ps.length}번 · 선생님께 기록됐어요</div>`:Q&&Q.away&&Q.away.n?`<div style="margin-top:12px;padding:12px;border-radius:14px;border:2px solid var(--no);color:var(--no);font-weight:800;font-size:14px">📵 시험 중 화면 이탈 ${Q.away.n}번${Q.forced?" · 자동 제출됨":""}<div style="font-size:12px;font-weight:600;margin-top:2px">선생님께 기록됐어요${(Q.away.ps||[]).length?` · ⏱ 시간초과로 잠시 나가기 ${Q.away.ps.length}번은 이탈로 안 셈`:""}</div></div>`:"";
 function allCardHTML(secs){ if(C&&C.lvl) return lvlCardHTML(secs); const L=allSecs(), stay=dtStayOf(L), fail=L.filter(x=>x.v.k!=="pass");
   const TT=L.reduce((n,x)=>n+x.t,0), TC=L.reduce((n,x)=>n+x.c,0), P100=TT?Math.round(TC/TT*100):0;
   return `<div style="font-size:15px;font-weight:800;letter-spacing:-.01em">${esc(((C&&C.groups&&C.groups[0])||{}).t||"전체")}</div>
