@@ -39,6 +39,7 @@ export async function ensure() {
   await sql`alter table attempts add column if not exists class_name text not null default ''`;
   // 동형모고 점수(소수점) — correct는 정수라 86.8점이 87로 보이던 것 방지. 있으면 이 값을 맞힌 수 대신 씀
   await sql`alter table attempts add column if not exists score real`;
+  await sql`alter table attempts add column if not exists away jsonb`;   // 📵 시험 중 화면 이탈 {n, ev:[[시각, 초]]}
   // 반 · 숙제 검사 (시험과 별개)
   await sql`create table if not exists hw_classes (
       id bigserial primary key, name text not null, created_at timestamptz not null default now())`;

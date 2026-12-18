@@ -68,6 +68,15 @@ async function judge(items) {
   return list.map((x, j) => out[keys[j]] ? { i: x.i, ok: !!out[keys[j]].ok, why: out[keys[j]].why || "" } : { i: x.i, ok: false, why: "", none: true });
 }
 
+// 📵 시험 중 화면 이탈 기록 정리 {n, ev:[[시각ms, 초|null]]} — 없으면 null
+function awayOf(a) {
+  if (!a || typeof a !== "object") return null;
+  const n = Math.max(0, Math.min(99, Math.round(Number(a.n) || 0)));
+  if (!n) return null;
+  const ev = (Array.isArray(a.ev) ? a.ev : []).slice(-30).map(e => [Math.round(Number(e && e[0]) || 0), e && e[1] != null && isFinite(e[1]) ? Math.max(0, Math.min(86400, Math.round(Number(e[1])))) : null]);
+  return JSON.stringify({ n, ev });
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST만 받습니다" });
   try {
@@ -105,13 +114,13 @@ export default async function handler(req, res) {
       if (hit) stu = hit;
     }
     const [row] = await sql`
-      insert into attempts (student, class_name, book, unit_id, part, part_name, scope, total, correct, pct, secs, detail)
+      insert into attempts (student, class_name, book, unit_id, part, part_name, scope, total, correct, pct, secs, detail, away)
       values (${stu}, ${String(b.className || "").slice(0, 40)}, ${String(b.book || "영어II 천재(강상구) 1과").slice(0, 80)},
               ${String(b.unitId || "").replace(/ak$/, "").slice(0, 30)},
               ${String(b.part || "").slice(0, 20)}, ${String(b.partName || "").slice(0, 40)},
               ${String(b.scope || "all").slice(0, 20)},
               ${num(b.total)}, ${num(b.correct)}, ${num(b.pct)}, ${num(b.secs)},
-              ${JSON.stringify(b.detail || [])}::jsonb)
+              ${JSON.stringify(b.detail || [])}::jsonb, ${awayOf(b.away)}::jsonb)
       returning id, created_at`;
     // 📝 이어서 풀기(안 푼 문항 실수 제출): 처음 제출한 기록을 새 기록으로 바꿈 — 같은 학생·하루 안의 기록만
     const rep = (Array.isArray(b.replaceIds) ? b.replaceIds : []).map(Number).filter(n => Number.isInteger(n) && n > 0 && n !== row.id).slice(0, 20);
