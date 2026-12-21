@@ -7,6 +7,25 @@
    "publisher": "능률 VOCA 수능 고난도",
    "units": [
     {
+     "id": "nvw0102",
+     "no": "DAY 01–02",
+     "title": "단어 TEST 80개 (전체 셔플)",
+     "file": "content/nvw0102.json",
+     "pts": {
+      "wmean": 80
+     },
+     "total": 80,
+     "labels": {},
+     "verdict": {
+      "wmean": {
+       "wrong": [
+        7,
+        14
+       ]
+      }
+     }
+    },
+    {
      "id": "nvw0103",
      "no": "DAY 01–03",
      "title": "단어 TEST 70개 (120개 중 랜덤)",
@@ -2286,7 +2305,7 @@
    "nvw0103"
   ],
   "신서고1": [
-   "nvw0103"
+   "nvw0102"
   ],
   "예비고1 월금": [
    "dt12",
