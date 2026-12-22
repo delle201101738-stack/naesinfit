@@ -47,14 +47,17 @@
     {
      "id": "nvw0204",
      "no": "DAY 02–04",
-     "title": "단어 TEST 70개 + 수일치 어법 10문장",
+     "title": "12월 22일 데일리테스트 (단어 70개 + 수일치 어법)",
      "file": "content/nvw0204.json",
      "pts": {
       "wmean": 70,
       "fixg": 30
      },
      "total": 100,
-     "labels": {},
+     "labels": {
+      "wmean": "A 단어 뜻 쓰기 (DAY 02–04 · 70개)",
+      "fixg": "B 수일치 어법 고치기 (10문장)"
+     },
      "verdict": {
       "wmean": {
        "wrong": [
