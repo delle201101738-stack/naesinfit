@@ -1474,7 +1474,8 @@ function renderHome(){
       <span class="ci" style="background:var(--accent);color:#fff;font-size:20px">📝</span>
       <span style="flex:1"><span class="t" style="font-size:16px">${esc((GH&&GH[0]&&GH[0].t)||"전체")} 응시</span>
         <span class="s">${LP.map(p=>esc(labelOf(p.id).replace(/\s*\(.*\)\s*$/,""))).join(" → ")} · 이어서 한 번에 · <span class="num">${tp}개 채점</span></span>
-        <span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">📵 시험 중 다른 앱·탭에 10초 넘게 있으면 선생님께 기록돼요 (알림이 뜨는 건 괜찮아요) · 붙여넣기 금지<br>⏱ 시간 안에 못 풀면 위 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 풀기 — 이건 이탈로 안 셈</span>
+        <span style="display:block;margin-top:10px;padding:11px 12px;border-radius:12px;border:2px solid var(--no);color:var(--no);font-size:14.5px;font-weight:900;line-height:1.5">🚨 컨닝 시(파파고·인스타 접속 등)<br>자동으로 0점 처리됩니다</span>
+        <span style="display:block;margin-top:8px;font-size:13px;font-weight:800;color:var(--no)">📵 시험 중 다른 앱·탭에 가 있으면 선생님께 기록돼요 (알림이 뜨는 건 괜찮아요) · 붙여넣기 금지<br>⏱ 시간 안에 못 풀면 위 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 풀기 — 이건 이탈로 안 셈</span>
         ${C.lvl&&C.limitMin?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">⏱ 제한 시간 ${C.limitMin}분 · 시작하면 시간이 멈추지 않아요 (나갔다 와도 계속 흘러가요) · 시간이 끝나면 자동 제출</span>`:""}
         ${(S.dtr||{})[UNIT.id]?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--accent)">총점 ${S.dtr[UNIT.id].p100}점${S.dtr[UNIT.id].done?` · ${esc(S.dtr[UNIT.id].cls)} ${S.dtr[UNIT.id].rank}등 / ${S.dtr[UNIT.id].n}명`:""}</span>`:""}</span>${svg("chev","go")}</button>
       ${LP.some(p=>bestOf()[p.id])?`<div style="padding:4px 16px 12px">${LP.map(p=>{ const b=bestOf()[p.id]; return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px">
