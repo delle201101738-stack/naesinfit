@@ -811,7 +811,7 @@ function renderIns(){
   const RE=ALL.filter(r=>r.scope==="재시험"&&/^재시 · /.test(r.part_name||"")&&+r.total>0);
   if(!DTCHK) dtChkLoad();
   const dtMiss=Object.entries(DTCHK||{}).filter(([k,v])=>v.dtg&&!(v.dtgx>=5));
-  const reAllP=r=>/^dt/.test(r.unit_id||"")||/^(wmean|wsyn|wsynw|dfa|wdef|dfb|vdc\d|vdm\d|vdt\d|vds|vmc|vmcr|dtv)$/.test(r.part);   // 재시 통과: 데일리테스트·단어는 전부, 나머지 90점
+  const reAllP=r=>/^(dt|nvw)/.test(r.unit_id||"")||/^(wmean|wsyn|wsynw|dfa|wdef|dfb|vdc\d|vdm\d|vdt\d|vds|vmc|vmcr|dtv)$/.test(r.part);   // 재시 통과: 데일리테스트·단어는 전부, 나머지 90점
   const reOK=(r,x)=>+x.total>0&&(reAllP(r)?+x.correct>=+x.total:+x.correct/+x.total>=0.9);
   const reT=best.filter(r=>r.v!=="pass").map(r=>{ const L=RE.filter(x=>x.student===r.student&&x.unit_id===r.unit_id&&x.part===r.part&&iDk(x.created_at)>=day);
       const ok=L.filter(x=>reOK(r,x)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at))[0], bb=L.reduce((m,x)=>!m||x.correct/x.total>m.correct/m.total?x:m,null);

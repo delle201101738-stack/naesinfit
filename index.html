@@ -1805,7 +1805,8 @@ function startQuiz(opts){
   } else if(opts.re){   // 🔁 데일리테스트 영역별 재시: 그 영역 전체 (범위 아님·홀수 무시), 단어 순서·객관식 순서는 섞음
     list=((C&&C.allInOne)?itemsOf(opts.re,"all"):itemsOfX(opts.re, sel.scope)).map(it=>({part:opts.re, it}));
     if(opts.re==="wmean"||opts.re==="dtv") list=shuffleArr(list.slice());
-    if(opts.re==="dtg" && dtgRe().length) list=dtgRe().map(it=>({part:"dtg", it:{...it, xre:1}}));   // 📝 회차별 어법 재시 전용 문제(C.dtgre)가 있으면 그걸로
+    if(((C&&C.retake)||{})[opts.re]) list=C.retake[opts.re].map(it=>({part:opts.re, it:{...it, xre:1}}));   // 📝 영역별 재시 전용 문제(C.retake[파트]) — 경인고1 수일치 25문제부터
+    else if(opts.re==="dtg" && dtgRe().length) list=dtgRe().map(it=>({part:"dtg", it:{...it, xre:1}}));   // 📝 회차별 어법 재시 전용 문제(C.dtgre)가 있으면 그걸로
     else if(opts.re==="dtg" && dtgFull()){ const ex=dtgExtraItem(); if(ex) list=[{part:"dtg", it:ex}].concat(list.slice(1)); }
     list=list.map(x=>x.part==="wmean"&&x.it.rows&&x.it.rows.length>1?{part:x.part, it:shuffleRows(x.it)}:x);
   } else if(opts.all){
