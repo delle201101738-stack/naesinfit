@@ -51,12 +51,12 @@
      "file": "content/nvw0204.json",
      "pts": {
       "wmean": 70,
-      "fixg": 30
+      "fixg": 16
      },
-     "total": 100,
+     "total": 86,
      "labels": {
       "wmean": "A 단어 뜻 쓰기 (DAY 02–04 · 70개)",
-      "fixg": "B 수일치 어법 고치기 (10문장)"
+      "fixg": "B 수일치 어법 고치기 (5문장)"
      },
      "verdict": {
       "wmean": {
