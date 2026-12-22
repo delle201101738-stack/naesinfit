@@ -898,7 +898,8 @@ function renderIns(){
     ${sSec("📚","숙제 미완",hwMiss.length,!H.its.length?`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">${dd} 숙제가 없어요.</div>`:hwMiss.length?hwMiss.map(x=>sRow(x.st,chip(`${x.pct}% · ${r1(x.s)}/${x.n}${x.pend?` · 검사 전 ${x.pend}`:""}`,x.pct<70?"no":"mut")+(x.pct<70?chip("🏫 남아서","no"):"")+hwTodo(x))).join(""):`<div style="font-size:13px;color:var(--ink-3);padding:4px 0">${hwPer.length?"모두 다 해 왔어요 👏":"아직 검사 기록이 없어요."}</div>`)}
   </div>`;
   // 📵 시험 중 화면 이탈 (학생 앱이 데일리테스트 본 시험·재시·레벨테스트 중 다른 앱·탭으로 나간 기록) — 나갈 때마다 경고·기록 (자동 제출은 12-18 밤에 없앰)
-  const awJ=v=>{ if(!v) return null; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ return null; } } return v&&(+v.n>0||(v.ps||[]).length)?v:null; };
+  const awJ=v=>{ if(!v) return null; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ return null; } } if(!v) return null; const ev=(v.ev||[]).filter(e=>e&&e[1]!=null&&+e[1]>=10); v={...v,ev,n:ev.length};   // 10초 미만(알림 등)·튕긴 기록은 이탈로 안 봄 (12-22)
+    return v.n>0||(v.ps||[]).length?v:null; };
   const AWM={}; ALL.forEach(r=>{ const a=awJ(r.away); if(!a||iDk(r.created_at)!==day||(inSet&&!inSet.has(r.student))) return;
     const re=r.scope==="재시험", k=r.student+"|"+r.unit_id+"|"+(re?r.part:"본");
     const o=AWM[k] ||= {s:r.student, u:r.unit_id, re, part:r.part, n:0, ev:[], ps:[]}; if(+a.n>o.n){ o.n=+a.n; o.ev=a.ev||[]; } if((a.ps||[]).length>o.ps.length) o.ps=a.ps; });
@@ -911,7 +912,7 @@ function renderIns(){
   if(awS.length) L.unshift(insLine("📵",`<b style="color:var(--no)">시험 중 화면 이탈 ${awS.length}명</b> — ${awS.map(st=>{ const n=Math.max(...awL.filter(x=>x.s===st).map(x=>x.n)); return `${esc(st)} <span style="color:var(--ink-3)">(${n}번)</span>`; }).join(", ")}`));
   const awCopy=`[${clsName} ${dd}] 시험 중 화면 이탈 ${awS.length}명`+(psL.length?` · 시간초과 잠시 나가기 ${new Set(psL.map(x=>x.s)).size}명`:"")+"\n"+awL.map(x=>`- ${x.s}: ${awWhat(x)}`+(x.n?` 이탈 ${x.n}번 · ${awEv(x)}`:"")+(x.ps.length?` / 시간초과 잠시 나가기 ${x.ps.length}번 · ${psEv(x)}`:"")).join("\n");
   const awayCard=awL.length?`<div class="card" style="padding:16px 20px;margin-top:12px;border:2px solid var(--no)">${ttl("📵 시험 중 화면 이탈 · ⏱ 시간초과 잠시 나가기",new Set(awL.map(x=>x.s)).size,insCopyBtn("aw",awCopy))}
-    <div style="font-size:12px;color:var(--ink-3)">다른 앱·탭·알림 확인 등으로 시험 화면을 벗어난 기록 · 나갈 때마다 경고 후 이어서 풂 · 시각(머문 시간) · ⏱ 잠시 나가기 = 학생이 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 푼 것(이탈로 안 셈)</div>
+    <div style="font-size:12px;color:var(--ink-3)">다른 앱·탭에 10초 이상 있었던 기록만 (알림·잠깐 튕김은 뺌, 학생 화면에는 안 뜸) · 시각(머문 시간) · ⏱ 잠시 나가기 = 학생이 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 푼 것(이탈로 안 셈)</div>
     ${awL.map(x=>nameRow(x.s,`${x.n?chip(`${awWhat(x)} · 이탈 ${x.n}번`,"no"):chip(awWhat(x),"mut")}${x.ps.length?chip(`⏱ 잠시 나가기 ${x.ps.length}번`,"mut"):""}${x.n?`<div style="font-size:12.5px;color:var(--ink-2);margin-top:2px">📵 ${esc(awEv(x))}</div>`:""}${x.ps.length?`<div style="font-size:12.5px;color:var(--ink-3);margin-top:2px">⏱ ${esc(psEv(x))}</div>`:""}`)).join("")}</div>`:"";
   const stayCard=`<div class="card" style="padding:16px 20px;margin-top:12px;border:2px solid ${stayL.length?"var(--no)":"var(--line)"}">${ttl("🏫 남아서 하고 가기",stayL.length,insCopyBtn("st",stayCopy))}
     <div style="font-size:12px;color:var(--ink-3)">사유가 여러 개인 학생은 해당 칸마다 나와요 · 연속 재시 학생은 ✍️ 버튼으로 학부모 코멘트를 AI로 쓸 수 있어요</div>

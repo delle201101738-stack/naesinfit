@@ -994,6 +994,8 @@ function go(id){
   const map={home:0,read:1,record:2,my:3};
   $("#tabs").classList.toggle("hidden",["setup","quiz","result","login","books","grade","wrong","qpick"].includes(id));
   $$(".tab").forEach((t,i)=>t.classList.toggle("on",map[id]===i));
+  document.documentElement.style.overscrollBehaviorY=id==="quiz"?"none":"";   // 시험 중 당겨서 새로고침 막기
+  if(id==="quiz") backGuard(); wakeSync();
 }
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const isSegP=p=>p==="fix"||p==="word"||p==="word2"||p==="fixg"||p==="fixv"||p==="gbbw"||p==="vbbw";
@@ -1472,7 +1474,7 @@ function renderHome(){
       <span class="ci" style="background:var(--accent);color:#fff;font-size:20px">📝</span>
       <span style="flex:1"><span class="t" style="font-size:16px">${esc((GH&&GH[0]&&GH[0].t)||"전체")} 응시</span>
         <span class="s">${LP.map(p=>esc(labelOf(p.id).replace(/\s*\(.*\)\s*$/,""))).join(" → ")} · 이어서 한 번에 · <span class="num">${tp}개 채점</span></span>
-        <span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">📵 시험 중 다른 앱·탭으로 나가면 선생님께 기록돼요 (경고가 떠요) · 붙여넣기 금지<br>⏱ 시간 안에 못 풀면 위 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 풀기 — 이건 이탈로 안 셈</span>
+        <span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">📵 시험 중 다른 앱·탭에 10초 넘게 있으면 선생님께 기록돼요 (알림이 뜨는 건 괜찮아요) · 붙여넣기 금지<br>⏱ 시간 안에 못 풀면 위 '시간초과로 잠시 나가기' 버튼으로 나갔다가 쉬는 시간에 이어 풀기 — 이건 이탈로 안 셈</span>
         ${C.lvl&&C.limitMin?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--no)">⏱ 제한 시간 ${C.limitMin}분 · 시작하면 시간이 멈추지 않아요 (나갔다 와도 계속 흘러가요) · 시간이 끝나면 자동 제출</span>`:""}
         ${(S.dtr||{})[UNIT.id]?`<span style="display:block;margin-top:6px;font-size:13px;font-weight:800;color:var(--accent)">총점 ${S.dtr[UNIT.id].p100}점${S.dtr[UNIT.id].done?` · ${esc(S.dtr[UNIT.id].cls)} ${S.dtr[UNIT.id].rank}등 / ${S.dtr[UNIT.id].n}명`:""}</span>`:""}</span>${svg("chev","go")}</button>
       ${LP.some(p=>bestOf()[p.id])?`<div style="padding:4px 16px 12px">${LP.map(p=>{ const b=bestOf()[p.id]; return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px">
@@ -1867,11 +1869,11 @@ $("#quiz-exit").onclick=()=>{ if(guardOn()){   // ⏱ 시간초과로 잠시 나
     if(!confirm("⏱ 시간초과로 잠시 나갈까요?\n쉬는 시간에 이어서 풀 수 있어요. 화면 이탈로 세지 않아요.\n(나간 시각·시간은 선생님께 기록돼요)")) return;
     Q.away ||= {n:0,ev:[]}; (Q.away.ps ||= []).push([Date.now(),null]); if(Q.away.ps.length>30) Q.away.ps=Q.away.ps.slice(-30); }
   else if(!confirm("나갈까요?\n푼 데까지 저장돼서, 다시 들어오면 이어서 풀 수 있어요.")) return;
-  tqStop();rsSave();clearInterval(Q.timer);Q=null;renderHome();go("home"); };
+  tqStop();rsSave();rsIdle(Q.rk);clearInterval(Q.timer);Q=null;renderHome();go("home"); };
 
 /* ───── 이어 풀기: 시험 중간에 나가도(앱 닫기·새로고침·나가기) 푼 데까지 기기에 저장 ───── */
 const RSKEY="naesinfit.resume.v1";
-const RS_FIELDS=["items","pl","i","ans","cur","bd","af","notes","sk","del","dd","dp","odd","oor","first","cont","rep","re","drN","away","forced"];
+const RS_FIELDS=["items","pl","i","ans","cur","bd","af","notes","sk","del","dd","dp","odd","oor","first","cont","rep","re","drN","away","forced","awh"];
 function rsAll(){ try{ const o=JSON.parse(localStorage.getItem(RSKEY))||{}, now=Date.now(); let ch=false;
   Object.keys(o).forEach(k=>{ if(!o[k]||now-o[k].ts>14*864e5){ delete o[k]; ch=true; } }); if(ch) rsPut(o); return o; }catch(e){ return {}; } }
 function rsPut(o){ try{ localStorage.setItem(RSKEY,JSON.stringify(o)); }catch(e){
@@ -1882,9 +1884,17 @@ function rsTouched(){ if(!Q) return false;   // 하나라도 손댄 게 있어�
   return Q.i>0 || JSON.stringify(Q.ans)!==JSON.stringify(Q.pl.map((p,i)=>blankAns(p,Q.items[i]))) || (Q.bd||[]).some(b=>b&&b.length) || Object.keys(Q.del||{}).length>0; }
 function rsSave(){ if(!Q||Q.detail||!Q.rk||!rsTouched()) return;
   const o=rsAll(), q={}; RS_FIELDS.forEach(f=>{ if(Q[f]!==undefined) q[f]=Q[f]; });
-  o[Q.rk]={uid:UNIT?UNIT.id:"", part:Q.part, review:Q.review, scope:Q.scope, el:Date.now()-Q.t0, ts:Date.now(), i:Q.i, n:Q.items.length, q};
+  o[Q.rk]={uid:UNIT?UNIT.id:"", part:Q.part, review:Q.review, scope:Q.scope, el:Date.now()-Q.t0, ts:Date.now(), live:1, i:Q.i, n:Q.items.length, q};
   const ks=Object.keys(o); if(ks.length>12) ks.sort((a,b)=>o[a].ts-o[b].ts).slice(0,ks.length-12).forEach(k=>delete o[k]);
   rsPut(o); }
+function rsIdle(k){ const o=rsAll(); if(o[k]){ delete o[k].live; rsPut(o); } }   // 버튼으로 직접 나간 시험은 자동으로 다시 열지 않음
+/* 🔄 시험 화면에서 튕김(앱·탭이 꺼지거나 새로고침됨) → 다시 켜면 묻지 않고 풀던 문제로 바로 (3시간 안) */
+async function rsAuto(){ try{
+    const L=Object.entries(rsAll()).filter(([k,v])=>v.live&&Date.now()-v.ts<3*36e5).sort((a,b)=>b[1].ts-a[1].ts)[0]; if(!L) return false;
+    if(!UNIT||UNIT.id!==L[1].uid){ const u=allUnits(true).find(x=>x.id===L[1].uid); if(!u) return false; await loadUnit(u); }
+    let k=L[0]; if(k[0]==="!"){ const o=rsAll(), k2=k.slice(1); o[k2]=o[k]; delete o[k]; rsPut(o); k=k2; }
+    renderHome(); rsResume(k); return $("#s-quiz").classList.contains("on");
+  }catch(e){ console.error("[rsAuto]",e); if(Q){ clearInterval(Q.timer); Q=null; } return false; } }
 function rsDel(k){ const o=rsAll(); if(o[k]){ delete o[k]; rsPut(o); } }
 function rsResume(k){ const sv=rsAll()[k]; if(!sv) return false;
   if(!sv.review && dtLocked()){ toast(dtLockMsg(),3200); return true; }
@@ -1895,51 +1905,42 @@ function rsResume(k){ const sv=rsAll()[k]; if(!sv) return false;
   Q.i=Math.min(Math.max(0,Q.i|0),Q.items.length-1);
   $("#q-total").textContent=Q.items.length;
   Q.timer=setInterval(tick,1000); tick();
-  { const ps=Q.away&&Q.away.ps, l=ps&&ps[ps.length-1]; if(l&&l[1]==null){ l[1]=Math.round((Date.now()-l[0])/1000); rsSave(); } }   // ⏸ 멈춘 시간
+  awayBack(); { const ps=Q.away&&Q.away.ps, l=ps&&ps[ps.length-1]; if(l&&l[1]==null){ l[1]=Math.round((Date.now()-l[0])/1000); rsSave(); } }   // ⏸ 멈춘 시간
   renderQ(); go("quiz");
   Q.forced=0;
-  toast(`${Q.i+1}번부터 이어서 풀어요${Q.away&&Q.away.n?` · 📵 화면 이탈 ${Q.away.n}번 기록됨`:""}`); return true; }
+  toast(`${Q.i+1}번부터 이어서 풀어요`); return true; }
 let RS_T=null;
 const rsSoon=()=>{ if(!Q||Q.detail) return; clearTimeout(RS_T); RS_T=setTimeout(rsSave,500); };
 ["input","change","click","pointerup","keyup"].forEach(ev=>document.addEventListener(ev,()=>{ if(Q&&!Q.detail&&$("#s-quiz").classList.contains("on")) rsSoon(); },true));
 window.addEventListener("pagehide",()=>{ clearTimeout(RS_T); rsSave(); });
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ clearTimeout(RS_T); rsSave(); } });
-/* 📵 시험 화면 이탈 감시 — 데일리테스트(본 시험·재시)·레벨테스트: 다른 앱·탭으로 나가면 기록 + 경고 (자동 제출 없음, 12-18 밤 선생님 지시)
-   (웹 페이지라 다른 앱 실행 자체는 못 막음 → 나간 걸 잡아서 기록·벌칙) · 붙여넣기 금지 */
-const AWAY_MAX=2;
+/* 📵 시험 화면 이탈 기록 — 데일리테스트(본 시험·재시)·레벨테스트. 12-22 선생님: 알림 온 것까지 '벗어났다'고 하지 않기
+   → 학생 화면에는 아무것도 안 띄움. 화면이 완전히 가려진 채 AWAY_SEC초 이상일 때만 조용히 기록(선생님 화면에만). 창 blur(알림·키보드)는 안 봄 · 붙여넣기 금지 */
+const AWAY_SEC=10;
 const EXIT_SVG=`<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
 const guardTest=()=>!!(Q&&!Q.review&&C&&C.allInOne&&(Q.all||Q.re));
 function exitBtnSet(){ const b=$("#quiz-exit"); if(!b) return; const g=guardTest();   // 감시 시험: ✕ 대신 '시간초과로 잠시 나가기' 글자 버튼
   if(g&&!b.dataset.pause){ b.dataset.pause="1"; b.innerHTML="⏱ 시간초과로 잠시 나가기"; b.setAttribute("aria-label","시간초과로 잠시 나가기"); b.style.cssText="width:auto;padding:0 11px;font-size:12.5px;font-weight:800;color:var(--no);border:1.5px solid var(--no);border-radius:999px;white-space:nowrap;height:34px"; b.parentNode.classList.add("pz"); }
   else if(!g&&b.dataset.pause){ delete b.dataset.pause; b.innerHTML=EXIT_SVG; b.setAttribute("aria-label","나가기"); b.style.cssText=""; b.parentNode.classList.remove("pz"); } }
 const guardOn=()=>!!(Q&&!Q.review&&!Q.detail&&!Q.judging&&C&&C.allInOne&&(Q.all||Q.re)&&$("#s-quiz").classList.contains("on"));
-const AW={hid:0,bl:0,dlg:0};
-["confirm","alert","prompt"].forEach(f=>{ const o=window[f].bind(window); window[f]=(...a)=>{ AW.dlg++; try{ return o(...a); } finally{ setTimeout(()=>{ AW.dlg=Math.max(0,AW.dlg-1); },400); } }; });
-function awayAdd(t0,sec){ Q.away ||= {n:0,ev:[]}; Q.away.n++; Q.away.ev.push([t0,sec]); if(Q.away.ev.length>30) Q.away.ev=Q.away.ev.slice(-30); rsSave(); }
-function awayAfter(){ if(!Q||Q.detail||Q.judging) return;
-  Q.forced=0;   // 자동 제출 없음 (12-18 밤 선생님: 경고만, 이어서 풀기)
-  awayShow(); }
-function awayShow(){ let el=document.getElementById("awaypop");
-  if(!el){ el=document.createElement("div"); el.id="awaypop"; el.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(127,0,0,.93);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center"; document.body.appendChild(el); }
-  const n=(Q.away||{}).n||0, last=((Q.away||{}).ev||[]).slice(-1)[0];
-  el.innerHTML=`<div style="max-width:360px"><div style="font-size:54px">📵</div>
-    <div style="font-size:23px;font-weight:900;margin-top:8px">시험 중에 화면을 벗어났어요</div>
-    <div style="font-size:40px;font-weight:900;margin-top:10px" class="num">${n}번째</div>
-    <div style="font-size:15px;font-weight:700;line-height:1.6;margin-top:10px">${last&&last[1]!=null?`${last[1]}초 동안 다른 화면에 있었어요<br>`:""}선생님께 기록됐어요.<br><b style="color:#fde047">시험 중에는 다른 앱·탭·알림을 열지 마세요.</b><br>확인을 누르면 이어서 풀 수 있어요.</div>
-    <button id="awayok" style="margin-top:18px;padding:14px 26px;border-radius:14px;background:#fff;color:#7f0000;font-size:16px;font-weight:900">확인 · 계속 풀기</button></div>`;
-  el.style.display="flex"; document.getElementById("awayok").onclick=awayClose; }
-function awayClose(){ const el=document.getElementById("awaypop"); if(el) el.style.display="none"; }
+function awayAdd(t0,sec){ Q.away ||= {n:0,ev:[]}; Q.away.n++; Q.away.ev.push([t0,sec]); if(Q.away.ev.length>30) Q.away.ev=Q.away.ev.slice(-30); }
+function awayBack(){ if(!Q||!Q.awh) return; const t0=Q.awh, sec=Math.round((Date.now()-t0)/1000); Q.awh=0; if(sec>=AWAY_SEC) awayAdd(t0,sec); rsSave(); }
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="hidden"){ AW.bl=0; if(guardOn()&&!AW.hid){ AW.hid=Date.now(); awayAdd(AW.hid,null); } return; }
-  if(AW.hid){ const t0=AW.hid; AW.hid=0; if(Q&&Q.away&&!Q.detail){ const e=Q.away.ev.find(x=>x[0]===t0); if(e) e[1]=Math.round((Date.now()-t0)/1000); rsSave(); awayAfter(); } } });
-window.addEventListener("blur",()=>{ if(document.visibilityState==="visible"&&guardOn()&&!AW.dlg) AW.bl=Date.now(); });
-window.addEventListener("focus",()=>{ if(!AW.bl) return; const t0=AW.bl, ms=Date.now()-t0; AW.bl=0;
-  if(ms<1500||!guardOn()||AW.dlg) return;   // 아주 잠깐(1.5초 미만)은 봐줌
-  awayAdd(t0,Math.round(ms/1000)); awayAfter(); });
+  if(document.visibilityState==="hidden"){ if(guardOn()&&!Q.awh){ Q.awh=Date.now(); rsSave(); } return; }
+  if(guardOn()) awayBack(); wakeSync(); });
+/* 시험 중 화면 꺼짐 방지(지원하는 기기만) */
+let WL=null, WLB=0;
+async function wakeSync(){ const on=$("#s-quiz").classList.contains("on");
+  if(!on){ if(WL){ const w=WL; WL=null; w.release().catch(()=>{}); } return; }
+  if(WL||WLB||!navigator.wakeLock||document.visibilityState!=="visible") return; WLB=1;
+  try{ const w=await navigator.wakeLock.request("screen"); WL=w; w.addEventListener("release",()=>{ if(WL===w) WL=null; }); }catch(e){} WLB=0; }
+/* 시험 중 뒤로 가기(버튼·옆으로 밀기)로 튕겨 나가지 않게 */
+function backGuard(){ if(!(history.state&&history.state.quiz)) history.pushState({quiz:1},""); }
+window.addEventListener("popstate",()=>{ if(Q&&!Q.detail&&$("#s-quiz").classList.contains("on")){ backGuard(); toast("시험 중이에요 · 나가려면 위의 나가기 버튼을 눌러 주세요"); } });
 document.addEventListener("paste",e=>{ if(guardOn()){ e.preventDefault(); toast("📵 시험 중에는 붙여넣기를 할 수 없어요",2200); } },true);
 document.addEventListener("drop",e=>{ if(guardOn()){ e.preventDefault(); } },true);
 function renderResume(){ const el=document.getElementById("resume-slot"); if(!el) return;
-  const o=rsAll(), u=UNIT?UNIT.id:"", L=Object.entries(o).filter(([k,v])=>v.uid===u).sort((a,b)=>b[1].ts-a[1].ts);
+  const o=rsAll(), u=UNIT?UNIT.id:"", L=Object.entries(o).filter(([k,v])=>v.uid===u&&k[0]!=="!").sort((a,b)=>b[1].ts-a[1].ts);
   if(!L.length){ el.innerHTML=""; return; }
   const ago=t=>{ const m=Math.round((Date.now()-t)/6e4); return m<1?"방금":m<60?m+"분 전":m<1440?Math.round(m/60)+"시간 전":Math.round(m/1440)+"일 전"; };
   el.innerHTML=`<div style="margin-top:22px"><div class="sec"><h2>⏸ 풀다 만 시험</h2><span class="more">누르면 그 문제부터 이어서</span></div>
@@ -2981,8 +2982,8 @@ async function aiJudge(){
   }catch(e){ D.forEach(c=>{ c.ok=true; }); fin(); return 0; } finally{ clearTimeout(tm); }
 }
 async function finish(){
-  if(Q.judging) return; Q.judging=true; awayClose(); AW.hid=0; AW.bl=0;
-  clearInterval(Q.timer); clearTimeout(RS_T); tqStop(); if(Q.rk) rsDel(Q.rk);
+  if(Q.judging) return; Q.judging=true; Q.awh=0; rsSave();   // 채점 중에 튕겨도 답이 안 사라지게 — 저장분은 결과가 나온 뒤에 지움
+  clearInterval(Q.timer); clearTimeout(RS_T); tqStop();
   Q.detail=Q.items.map((it,i)=>(Q.oor||{})[i]?[]:grade(Q.pl[i],it,Q.ans[i],i));
   if(Q.cont && Q.first) Q.detail=Q.detail.map((ds,i)=>{ const f=Q.first[i]; if(!f||f.length!==ds.length) return ds;   // 이어서 풀기: 처음에 답을 쓴 칸은 처음 채점 그대로
     const tm=bkSkip(i); return ds.map((x,j)=>(tm||!isBlankMine(f[j].mine))?f[j]:x); });
@@ -2998,7 +2999,8 @@ async function finish(){
     if(!(Q.del||{})[i] && !(Q.oor||{})[i] && !(it.rows||[]).some(r=>r.add)) if(!(C&&C.lvl)) markWrong(Q.pl[i], it, bad);   // 풀다가 삭제한 문제·범위 아님은 다시 쌓지 않음
   });
   save();
-  showResult();
+  const rk=Q.rk, hk="!"+rk; if(rk){ const o=rsAll(); if(o[rk]){ o[hk]=o[rk]; delete o[rk]; rsPut(o); } }   // 전송이 끝날 때까지 '!'로 보관 → 그 전에 튕기면 rsAuto가 되살림
+  showResult(); if(rk) Promise.resolve(Q.sendP).then(()=>rsDel(hk));
 }
 const oorN=()=>Object.keys((Q&&Q.oor)||{}).length;
 function tally(){
@@ -3019,7 +3021,7 @@ function lvlCardHTML(secs){ const L=allSecs(), TT=L.reduce((n,x)=>n+x.t,0), TC=L
     <div style="margin-top:12px;padding:12px;border-radius:14px;background:var(--surface-2);font-size:13.5px;font-weight:700;line-height:1.6">수고했어요! 👏 결과는 선생님께 전송됐어요.<br><span style="font-weight:600;color:var(--ink-3)">선생님이 결과를 보고 반 배정을 안내해 드려요.</span></div>
     <div class="score-sub num" style="margin-top:10px">${Math.floor(secs/60)}분 ${secs%60}초</div>
     ${awayNote()}<div id="send-state" style="margin-top:12px;font-size:12.5px"></div>`; }
-const awayNote=()=>Q&&Q.away&&!Q.away.n&&(Q.away.ps||[]).length?`<div style="margin-top:12px;font-size:12.5px;font-weight:700;color:var(--ink-3)">⏱ 시간초과로 잠시 나가기 ${Q.away.ps.length}번 · 선생님께 기록됐어요</div>`:Q&&Q.away&&Q.away.n?`<div style="margin-top:12px;padding:12px;border-radius:14px;border:2px solid var(--no);color:var(--no);font-weight:800;font-size:14px">📵 시험 중 화면 이탈 ${Q.away.n}번<div style="font-size:12px;font-weight:600;margin-top:2px">선생님께 기록됐어요${(Q.away.ps||[]).length?` · ⏱ 시간초과로 잠시 나가기 ${Q.away.ps.length}번은 이탈로 안 셈`:""}</div></div>`:"";
+const awayNote=()=>Q&&Q.away&&(Q.away.ps||[]).length?`<div style="margin-top:12px;font-size:12.5px;font-weight:700;color:var(--ink-3)">⏱ 시간초과로 잠시 나가기 ${Q.away.ps.length}번 · 선생님께 기록됐어요</div>`:"";
 function allCardHTML(secs){ if(C&&C.lvl) return lvlCardHTML(secs); const L=allSecs(), stay=dtStayOf(L), fail=L.filter(x=>x.v.k!=="pass");
   const TT=L.reduce((n,x)=>n+x.t,0), TC=L.reduce((n,x)=>n+x.c,0), P100=TT?Math.round(TC/TT*100):0;
   return `<div style="font-size:15px;font-weight:800;letter-spacing:-.01em">${esc(((C&&C.groups&&C.groups[0])||{}).t||"전체")}</div>
@@ -3163,14 +3165,14 @@ function showResult(){
   if(!Q.sent && Q.all){
     Q.sent=true;
     const repA=Q.cont?(Q.rep||[]):[];
-    Promise.all(allSecs().map((x,k)=>submitResult({student:S.name, className:S.cls?S.cls.name:"", book:unitLabel(), unitId:UNIT?UNIT.id:"",
+    Q.sendP=Promise.all(allSecs().map((x,k)=>submitResult({student:S.name, className:S.cls?S.cls.name:"", book:unitLabel(), unitId:UNIT?UNIT.id:"",
       part:x.p, partName:labelOf(x.p), scope:"전체 한 번에", total:x.t, correct:x.c, pct:x.pct, secs:Math.round(secs*x.t/Math.max(1,t)), detail:detOf(x.idx), away:Q.away||null,
       replaceIds:k===0?repA:[]}).then(j=>{ if(j&&j.id) ((Q.sids ||= {})[x.p] ||= []).push(j.id); })))
       .then(()=>dtRankLoad(true)).catch(()=>dtRankLoad(true));
   } else if(Q.all) dtRankLoad(false);
   if(!Q.sent){
     Q.sent=true;
-    submitResult({
+    Q.sendP=submitResult({
       replaceIds:Q.cont?(Q.rep||[]):[], away:(Q.re&&C&&C.allInOne&&Q.away)||null,
       student:S.name, className:S.cls?S.cls.name:"", book:unitLabel(), unitId:UNIT?UNIT.id:"",
       part, partName:Q.review?("오답노트 · "+(part!=="review"&&P[part]?labelOf(part):"전체")):Q.re?("재시 · "+reShort(labelOf(part),part)+(Q.drN?` · 쓰기${Q.drN}개×5 후`:"")):labelOf(part)+(Q.odd?" (홀수)":"")+(oorN()?` (범위 아님 ${oorN()} 제외)`:""),
@@ -3846,13 +3848,13 @@ async function submitResult(payload){
   try{ const j=await send(payload); setSendState("sent"); return j; }
   catch(e){ const q=qGet(); q.push(payload); qSet(q); setSendState("queued", e.message); return null; }
 }
-async function flushQueue(){
+async function flushQueue(stay){
   let q=qGet(); if(!q.length) return;
   const left=[];
   for(const p of q){ try{ await send(p); }catch(e){ left.push(p); } }
   qSet(left);
   if(q.length&&!left.length) toast(`밀린 결과 ${q.length}건을 전송했어요`);
-  renderHome();
+  if(!(stay===true)) renderHome();
 }
 function setSendState(st,msg){
   const el=$("#send-state"); if(!el) return;
@@ -3890,6 +3892,7 @@ applyTheme();
   if(S.cls && CLASSES && !CL.find(c=>+c.id===+S.cls.id)){ S.cls=null; save(); }   // 선생님이 지운 반
   if(!S.name){ openLogin(); }
   else if(CL.length && !S.cls){ openLogin(`${esc(S.name)}님, <b>내 학교·학년</b>을 고르고 이름을 확인해 주세요. 이름 뒤 영어·숫자는 빼고 써도 돼요.`); }
+  else if(await rsAuto()){ flushQueue(true); }
   else if(qpkFirst()){ openQpick(); if(UNIT) flushQueue(); }
   else if(!UNIT && curRangeSchool()){ renderBooks(); go("books"); }
   else if(!S.grade){ renderGrades(); go("grade"); }
