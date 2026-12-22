@@ -1277,6 +1277,7 @@ const rePassOK = (p,c,t) => t>0 && (reAll(p) ? c>=t : c/t*100>=VD_PASS);
 const reRuleTxt = p => reAll(p) ? "전부 맞혀야" : `${VD_PASS}점 이상이면`;
 /* 데일리테스트 어법 통재시(원래 시험 FAIL) → 재시에 숙제 파일 문장 5개 추가(C.dtgx), 10문장 다 맞아야 통과 */
 const DTG_ADD=5;
+const dtgRe = () => (C&&C.allInOne&&Array.isArray(C.dtgre))?C.dtgre:[];   // 어법 재시 전용 문제(12회차부터, 12-22 선생님) — 있으면 본 시험 문장 + 추가 5개 대신 이것만
 const dtgFull = () => { if(!(C&&C.allInOne)||!UNIT) return false; const b=bestOf().dtg; return !!b && VERDICT(b.pct,"dtg",b.done,b.total).k==="full"; };
 function dtgExtraItem(){ const base=(C.dtg||[])[0]; if(!base) return null; const pool=shuffleArr((C.dtgx||[]).slice()); if(!pool.length) return null;
   const X=pool.filter(r=>r.ans==="X"), O=pool.filter(r=>r.ans==="O"); const nx=Math.min(X.length, Math.max(3, DTG_ADD-O.length));
@@ -1310,7 +1311,7 @@ function stCards(part){ const L=[], lab=reShort(labelOf(part),part), items=(C[pa
       card(`${it.no} · 문장 전체`, it.en, it.ko, (it.pt||[]).length?"📌 "+it.pt.join("\n📌 "):"", bad.length?1:0);
       card(`${it.no} · 덩어리별`, "끊어서 읽기", it.rows.map((r,j)=>`${bad.includes(j)?"❗":""}${r.n} ${r.w}\n   → ${r.ko}${(r.exp||r.pt)?`\n   📌 ${String(r.exp||r.pt).replace(/\n/g,"\n      ")}`:""}`).join("\n\n"), "", bad.length?1:0); }); }
   else if(part==="dtg"){ const it=items[0]; const bad=it?stWrongIdx(part,it):[];
-    card(lab, "먼저 개념부터", "어법 재시는 X 문장의 틀린 단어 + 고친 말 + 틀린 이유까지 맞아야 정답이에요."+(dtgFull()?"\n↻ 통재시라 재시에 문장 5개가 더 나와요. 개념을 꼭 보고 가요!":""));
+    card(lab, "먼저 개념부터", "어법 재시는 X 문장의 틀린 단어 + 고친 말 + 틀린 이유까지 맞아야 정답이에요."+(dtgRe().length?`\n📝 재시는 ${dtgRe().reduce((n,x)=>n+x.rows.length,0)}문제, 다 맞아야 통과예요. 개념을 꼭 보고 가요!`:dtgFull()?"\n↻ 통재시라 재시에 문장 5개가 더 나와요. 개념을 꼭 보고 가요!":""));
     ((C.study||{}).dtg||[]).forEach(c=>card("📘 개념", c.h, c.b, c.ex));
     if(it){ const R=it.rows.map((r,j)=>({r,j})).sort((a,b)=>bad.includes(b.j)-bad.includes(a.j));
       R.forEach(({r,j})=>card(`문장 ${r.n} · 정답 ${r.ans}${bad.includes(j)?" · ❗ 내가 틀린 문장":""}`, r.en, r.ans==="X"?`${r.wrong} → ${r.fix.slice(0,3).join(" / ")}`:"맞는 문장 (O)", "💡 "+r.ex, bad.includes(j)?1:0)); } }
@@ -1804,7 +1805,8 @@ function startQuiz(opts){
   } else if(opts.re){   // 🔁 데일리테스트 영역별 재시: 그 영역 전체 (범위 아님·홀수 무시), 단어 순서·객관식 순서는 섞음
     list=((C&&C.allInOne)?itemsOf(opts.re,"all"):itemsOfX(opts.re, sel.scope)).map(it=>({part:opts.re, it}));
     if(opts.re==="wmean"||opts.re==="dtv") list=shuffleArr(list.slice());
-    if(opts.re==="dtg" && dtgFull()){ const ex=dtgExtraItem(); if(ex) list=[{part:"dtg", it:ex}].concat(list.slice(1)); }
+    if(opts.re==="dtg" && dtgRe().length) list=dtgRe().map(it=>({part:"dtg", it:{...it, xre:1}}));   // 📝 회차별 어법 재시 전용 문제(C.dtgre)가 있으면 그걸로
+    else if(opts.re==="dtg" && dtgFull()){ const ex=dtgExtraItem(); if(ex) list=[{part:"dtg", it:ex}].concat(list.slice(1)); }
     list=list.map(x=>x.part==="wmean"&&x.it.rows&&x.it.rows.length>1?{part:x.part, it:shuffleRows(x.it)}:x);
   } else if(opts.all){
     livePARTS().forEach(p=>itemsOfX(p.id,"all").forEach(it=>list.push({part:p.id, it})));
@@ -2997,7 +2999,7 @@ async function finish(){
   Q.items.forEach((it,i)=>{
     const mp=it._map, bad=[];
     Q.detail[i].forEach((x,j)=>{ if(!x.ok) bad.push(mp?mp[j]:j); });
-    if(!(Q.del||{})[i] && !(Q.oor||{})[i] && !(it.rows||[]).some(r=>r.add)) if(!(C&&C.lvl)) markWrong(Q.pl[i], it, bad);   // 풀다가 삭제한 문제·범위 아님은 다시 쌓지 않음
+    if(!(Q.del||{})[i] && !(Q.oor||{})[i] && !it.xre && !(it.rows||[]).some(r=>r.add)) if(!(C&&C.lvl)) markWrong(Q.pl[i], it, bad);   // 풀다가 삭제한 문제·범위 아님은 다시 쌓지 않음
   });
   save();
   const rk=Q.rk, hk="!"+rk; if(rk){ const o=rsAll(); if(o[rk]){ o[hk]=o[rk]; delete o[rk]; rsPut(o); } }   // 전송이 끝날 때까지 '!'로 보관 → 그 전에 튕기면 rsAuto가 되살림
