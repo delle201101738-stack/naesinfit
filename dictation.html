@@ -68,6 +68,7 @@ const $=i=>document.getElementById(i),UNIT='ld2503';
 // 학생 이름·반은 스터디로그 앱에 로그인한 것을 그대로 씀
 let ME={};try{ME=JSON.parse(localStorage.getItem('naesinfit.review.v1')||'{}')||{}}catch(e){}
 const NAME=ME.name||'',CLS=(ME.cls&&ME.cls.name)||'';
+if(/^예비고1/.test(CLS)){const h=document.querySelector('#who a');h.href='./?menu=mo';h.textContent='← 월말평가 메뉴'}
 let U=null;try{const r=await fetch('content/'+UNIT+'.json',{cache:'no-store'});if(!r.ok)throw 0;U=await r.json()}catch(e){$('lock').hidden=false;$('lock').textContent='문제를 불러오지 못했어요. 새로고침해 주세요.'}
 // open[반 이름] = 'closed'(잠김) 또는 여는 시각(ISO). 없으면 바로 열림
 const op=U&&U.open&&U.open[CLS],locked=!!op&&(op==='closed'||Date.now()<Date.parse(op));

@@ -50,6 +50,7 @@ const $=i=>document.getElementById(i),app=$('app'),UNIT='ms2612',esc=t=>String(t
 let ME={};try{ME=JSON.parse(localStorage.getItem('naesinfit.review.v1')||'{}')||{}}catch(e){}
 const NAME=ME.name||'',CLS=(ME.cls&&ME.cls.name)||'';$('name').textContent=NAME?NAME+(CLS?' · '+CLS:''):'';
 if(/claude/.test(location.hostname))$('home').hidden=true;
+if(/^예비고1/.test(CLS)){$('home').href='./?menu=mo';$('home').textContent='← 월말평가 메뉴'}
 let U=null;try{const r=await fetch('content/'+UNIT+'.json',{cache:'no-store'});if(!r.ok)throw 0;U=await r.json()}catch(e){app.innerHTML='<h2>문제를 불러오지 못했어요</h2><p>새로고침해 주세요.</p>'}
 // open[반 이름] = 'closed'(잠김) 또는 여는 시각. 없으면 열림
 const op=U&&U.open&&U.open[CLS];
@@ -223,6 +224,6 @@ on.vq=re=>{const T=re?V.filter(v=>(S.v.bad||[]).includes(v.no)):vT();
   choice($('ch'),L,(c,t,bad)=>{const ids=T.map(v=>v.no);S.v.bad=[...(S.v.bad||[]).filter(n=>!ids.includes(n)),...bad];save();report('V',!!re,c,t,bad.map(Number));
     $('cr').innerHTML=`<div class="box"><b>${c} / ${t}</b> ${bad.length?'틀린 단어의 뜻과 혼동어를 위에서 확인하세요.':'모두 맞혔어요!'}</div><div class="row">${bad.length?`<button class="m g" data-on="vq|re">틀린 단어 재시 · ${S.v.bad.length}개</button>`:''}<button data-on="vb">단어 카드로</button></div>`;$('cr').scrollIntoView({block:'center'})})};
 window.__s={U,gFix,S};
-tab(S.a);
+const hs=()=>({'#r':'r','#g':'g','#v':'v'})[location.hash];tab(hs()||S.a);addEventListener('hashchange',()=>{const a=hs();if(a&&a!==S.a)tab(a)});
 }
 </script></body></html>
