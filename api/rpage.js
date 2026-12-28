@@ -2,6 +2,7 @@
 // → 클로드·카톡 미리보기처럼 자바스크립트를 실행하지 않는 곳에서도 내용이 바로 읽힘
 import { sql, ensure, dtStand } from "./_db.js";
 import { PNAME } from "./_pname.js";
+import { isMonthly, monthlyData } from "./_monthly.js";
 import { ensureMock, reportData, loadExam } from "./_mock.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -232,8 +233,7 @@ async function moPage(req, res, u) {
   const tok = (u.searchParams.get("t") || "").trim().slice(0, 40), eid = Number(u.searchParams.get("e")) || 0;
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   let page = "";
-  try { page = await (await fetch(`https://${host}/mockr`, { cache: "no-store" })).text(); } catch (e) {}
-  if (!page) page = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>헤이즐 쌤 성적표</title></head><body><div id="gate"></div></body></html>`;
+  const grab = async p => { try { const r = await fetch(`https://${host}/${p}`, { cache: "no-store" }); return r.ok ? await r.text() : ""; } catch (e) { return ""; } };
   let ssr = "<p>성적표 링크가 올바르지 않아요. 선생님께 새 링크를 받아 주세요.</p>", title = "", desc = "";
   try {
     await ensure(); await ensureMock();
@@ -242,7 +242,12 @@ async function moPage(req, res, u) {
       const ex = eid ? [{ id: eid }] : await sql`select e.id from mock_exams e join mock_sheets s on s.exam_id = e.id where s.student = ${m.student} and s.confirmed order by e.day desc, e.id desc limit 1`;
       const e = ex[0] ? await loadExam(ex[0].id) : null;
       const sh = e ? await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${e.id}` : [];
-      const R = e ? await reportData(e, sh, m.student, e.cls) : null;
+      if (isMonthly(e)) page = await grab("monthly");
+      const Mo = isMonthly(e) ? await monthlyData(e, sh, m.student) : null, R = e && !Mo ? await reportData(e, sh, m.student, e.cls) : null;
+      if (Mo) {
+        title = `${Mo.kid}의 ${Mo.month.mon}월 · 헤이즐쌤의 월말 편지`; desc = `${Mo.title.t} — ${Mo.title.s}`;
+        ssr = `<h1>${esc(title)}</h1><p>${esc(desc)}</p><p>${esc(String((Mo.comment && Mo.comment.body) || Mo.template)).replace(/\n/g, "<br>")}</p><h2>월말평가</h2><ul>${Mo.parts.map(p => `<li>${esc(p.k)}: ${p.pct}점 (반 평균 ${p.cls}점)</li>`).join("")}</ul><p>성취도 ${Mo.ach.idx}${Mo.sinc.idx != null ? ` · 성실도 ${Mo.sinc.idx}` : ""}</p>`;
+      } else
       if (!R) ssr = "<p>아직 성적표가 없어요.</p>";
       else {
         const [, mm, dd] = R.exam.day.split("-");
@@ -258,7 +263,9 @@ async function moPage(req, res, u) {
       }
     }
   } catch (e) { console.error("[mopage]", e); ssr = "<p>성적표를 불러오지 못했습니다.</p>"; }
-  const og = `https://${host}/og-mo.jpg`;
+  if (!page) page = await grab("mockr");
+  if (!page) page = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>헤이즐 쌤 성적표</title></head><body><div id="gate"></div></body></html>`;
+  const og = `https://${host}/${/월말 편지$/.test(title) ? (/의 12월 /.test(title) ? "og-letter-12" : "og-letter") : "og-mo"}.jpg`;
   if (title) page = page.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">`
     + `<meta property="og:type" content="website"><meta property="og:site_name" content="헤이즐쌤 성적표">`
     + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">`

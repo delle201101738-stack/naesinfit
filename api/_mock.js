@@ -123,6 +123,7 @@ const pct1 = (a, b) => b ? a / b * 100 : 0;
 export function examKind(t) {
   t = String(t || "");
   if (/레벨|레테|level|진단|배치/i.test(t)) return "레벨테스트";
+  if (/월말/.test(t)) return "월말평가";
   if (/모의고사|모고|동형|학평|모평|수능/.test(t)) return "모의고사";
   if (/단원\s*평가|단평/.test(t)) return "단원평가";
   if (/중간|기말|내신|직전|대비/.test(t)) return "내신 대비 시험";

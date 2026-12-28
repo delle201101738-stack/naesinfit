@@ -1,5 +1,6 @@
 // 동형모고 OMR 리포트 — 시험 만들기 · 정답(AI 추출·검수) · OMR 기록 · 서술형 AI 채점 · AI 코멘트 · 학부모 열람
 import { sql, ensure, readBody, checkPin, pinError, tokenFor } from "./_db.js";
+import { isMonthly, loadMonth, monthlyData } from "./_monthly.js";
 import { CUT5, ensureMock, KINDS, KIND_AREA, AREAS_ALL, BLUEPRINT45, baseName, scoreExam, reportData, loadExam, gradeOf, syncMock, backfillMock } from "./_mock.js";
 
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -61,6 +62,13 @@ const SYS_CMT = `너는 영어 학원 담당 선생님이 학부모에게 보내
 - 존댓말 '~습니다/~합니다' 문체, 5~7문장, 한 문단. 마크다운·별표를 쓰지 않는다.
 - 학생은 '{이름} 학생'으로 부른다.
 - 출력은 JSON 한 개만: {"body":"..."}`;
+const SYS_LETTER = `너는 영어 학원 담당 선생님이 학부모에게 보내는 월말 편지를 다듬는다. 입력으로 기록에서 뽑은 편지 초안이 온다.
+규칙:
+- 초안의 사실과 숫자를 그대로 지킨다. 초안에 없는 일화·성격·감정·약속을 지어내지 않는다.
+- 세 문단(한 달의 모습 / 이번 시험에서 보인 점 / 부족한 점과 다음 달에 할 일)을 유지하고, 문단 사이에 빈 줄을 둔다. 전체 5~8문장.
+- 따뜻하지만 담백한 존댓말('~습니다'). 과장, 비유, 느낌표, 이모지, 별표를 쓰지 않는다.
+- 부족한 점은 숨기지 않되 낙인 표현(기초가 없다, 심각하다, 포기)을 쓰지 않고, 무엇을 할지로 끝맺는다.
+- 출력은 JSON 한 개만: {"body":"..."}`;
 /* ── 명단 코드 (OMR 맨 아래 코드 줄 = 학생 번호) ── */
 async function withRoster(cid, cfg) {
   const mem = (await sql`select student from hw_members where class_id = ${cid}`).map(m => m.student).sort((a, b) => a.localeCompare(b, "ko"));
@@ -69,9 +77,9 @@ async function withRoster(cid, cfg) {
   for (const s of mem) if (!ro.find(r => r.student === s)) ro.push({ code: ++mx, student: s });
   cfg.roster = ro; return cfg;
 }
-const cleanItems = items => (Array.isArray(items) ? items : []).slice(0, 80).map(it => ({
+const cleanItems = items => (Array.isArray(items) ? items : []).slice(0, 120).map(it => ({
   n: normN(it.n), t: it.t === "s" ? "s" : "o", a: T(it.a, 20), p: Math.max(0, Math.min(100, Number(it.p) || 0)), k: T(it.k, 20), d: AREAS_ALL.includes(it.d) ? it.d : (it.t === "s" ? "서술형" : ""),
-  e: T(it.e, 1200), m: T(it.m, 800), r: T(it.r, 800), q: T(it.q, 60), ai: T(it.ai, 300), why: T(it.why, 300), chk: T(it.chk, 10), bp: it.bp ? 1 : 0, ...(it.ps === "ai" || it.ps === "me" ? { ps: it.ps } : {}), ...(it.dk === "me" ? { dk: "me" } : {}), ...(["어휘", "어법", "독해"].includes(it.lv) ? { lv: it.lv } : {}), ...(T(it.g, 12) ? { g: T(it.g, 12) } : {}), ...(it.gm === "me" ? { gm: "me" } : {}), ...(["ok", "diff", "one"].includes(it.kchk) ? { kchk: it.kchk, kalt: T(it.kalt, 20), kwhy: T(it.kwhy, 60) } : {}),
+  e: T(it.e, 1200), m: T(it.m, 800), r: T(it.r, 800), q: T(it.q, 60), ai: T(it.ai, 300), why: T(it.why, 300), chk: T(it.chk, 10), bp: it.bp ? 1 : 0, ...(it.ps === "ai" || it.ps === "me" ? { ps: it.ps } : {}), ...(it.dk === "me" ? { dk: "me" } : {}), ...(["어휘", "어법", "독해"].includes(it.lv) ? { lv: it.lv } : {}), ...(T(it.g, 12) ? { g: T(it.g, 12) } : {}), ...(it.gm === "me" ? { gm: "me" } : {}), ...(T(it.u, 40) ? { u: T(it.u, 40) } : {}), ...(["same", "var"].includes(it.o) ? { o: it.o } : {}), ...(["ok", "diff", "one"].includes(it.kchk) ? { kchk: it.kchk, kalt: T(it.kalt, 20), kwhy: T(it.kwhy, 60) } : {}),
   ...(["change", "multi", "all", "out"].includes(it.fx) ? { fx: it.fx, fo: T(it.fo, 20) } : {}) })).filter(it => it.n);
 
 const pubExam = (e, sheets) => ({ id: +e.id, class_id: +e.class_id, cls: e.cls || "", title: e.title, day: e.day, cfg: e.cfg, updated_at: e.updated_at,
@@ -91,7 +99,7 @@ export default async function handler(req, res) {
       const ex = await sql`select e.id from mock_exams e join mock_sheets s on s.exam_id = e.id where s.student = ${m.student} and s.confirmed order by e.day desc, e.id desc limit 12`;
       const list = [];
       for (const x of ex) { const e = await loadExam(x.id), sh = await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${x.id}`;
-        const d = await reportData(e, sh, m.student, e.cls); if (d) list.push(d); }
+        const d = isMonthly(e) ? await monthlyData(e, sh, m.student) : await reportData(e, sh, m.student, e.cls); if (d) list.push(d); }
       return res.status(200).json({ ok: true, student: m.student, list });
     }
     const gate = await checkPin(req).catch(() => ({ ok: false, why: "ERR" }));
@@ -117,8 +125,8 @@ export default async function handler(req, res) {
         const e = await loadExam(id); if (!e) return res.status(404).json({ error: "시험이 없어요" });
         const sh = await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${id}`;
         const only = T(u.searchParams.get("student"), 20);
-        const list = [];
-        for (const s of sh.filter(x => x.confirmed && (!only || x.student === only)).sort((a, b) => a.student.localeCompare(b.student, "ko"))) { const d = await reportData(e, sh, s.student, e.cls); if (d) list.push(d); }
+        const list = [], mon = isMonthly(e), M = mon ? await loadMonth(e) : null, SM = mon ? scoreExam(e, sh) : null;
+        for (const s of sh.filter(x => x.confirmed && (!only || x.student === only)).sort((a, b) => a.student.localeCompare(b.student, "ko"))) { const d = mon ? await monthlyData(e, sh, s.student, M, SM) : await reportData(e, sh, s.student, e.cls); if (d) list.push(d); }
         const tk = await tokenFor(list.map(d => d.student));
         list.forEach(d => { d.token = tk[d.student]; });
         return res.status(200).json({ ok: true, list, ai: !!process.env.ANTHROPIC_API_KEY });
@@ -143,6 +151,7 @@ export default async function handler(req, res) {
         if (b.cfg && b.cfg.items) c.items = cleanItems(b.cfg.items);
         c.academy = T(c.academy, 30) || "헤이즐 영어";
         c.areaMode = ["lvl", "auto"].includes(c.areaMode) ? c.areaMode : "csat";
+        if (c.kind !== "monthly") delete c.kind; else { c.areaMode = "auto"; if (!/^\d{4}-\d{2}$/.test(c.month || "")) c.month = day.slice(0, 7); }
         c.grade = { mode: ["csat", "cut", "score"].includes((c.grade || {}).mode) ? c.grade.mode : "cut", cuts: ((c.grade || {}).cuts || []).map(Number).filter(x => x > 0).slice(0, 9) };
         if (c.grade.mode === "cut" && !c.grade.cuts.length) c.grade.cuts = CUT5.slice();
         await withRoster(cid, c);
@@ -265,6 +274,15 @@ export default async function handler(req, res) {
       case "comment.ai": {    // 리포트 코멘트 (학생 한 명씩)
         const id = Number(b.exam_id) || 0, st = T(b.student, 20), e = await loadExam(id);
         const sh = await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${id}`;
+        if (isMonthly(e)) {   // 월말평가 편지
+          const d = await monthlyData(e, sh, st); if (!d) return res.status(400).json({ error: "확정된 OMR이 없어요" });
+          try {
+            const o = jsonOf(await claude(SYS_LETTER, [{ type: "text", text: `학생을 부르는 말: ${d.kid}\n이 달의 이름: ${d.title.t} (${d.title.s})\n세 영역(점수/반평균): ${d.parts.map(p => `${p.k} ${p.pct}/${p.cls}`).join(", ")}\n성취도 ${d.ach.idx} · 성실도 ${d.sinc.idx ?? "기록 없음"}\n편지 초안:\n${d.template}` }], 1500), false);
+            const c = { title: "", body: T(o.body, 4000).replace(/\*\*/g, ""), src: "ai" };
+            await sql`update mock_sheets set comment = ${JSON.stringify(c)}::jsonb where exam_id = ${id} and student = ${st}`;
+            return res.status(200).json({ ok: true, comment: c });
+          } catch (e2) { return res.status(400).json(e2.message === "NO_KEY" ? { error: "AI 키가 없어요 (Vercel 환경변수 ANTHROPIC_API_KEY)", noKey: true } : { error: e2.message }); }
+        }
         const d = e && await reportData(e, sh, st, e.cls);
         if (!d) return res.status(400).json({ error: "확정된 OMR이 없어요" });
         const msg = `학생: ${d.name} / 시험: ${d.exam.title} (${d.exam.day}) / 시험 종류: ${d.exam.kind || "시험"}
