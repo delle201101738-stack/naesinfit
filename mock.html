@@ -669,7 +669,7 @@ document.addEventListener("click",async e=>{
   if(t.closest("#r-audit-ok")){ const R=auditExam(); if(R.some(r=>r.lv==="bad")&&!confirm("⛔ 빨간 항목(채점 오류 가능성)이 남아 있어요.\n정말 이대로 리포트를 열까요?")) return;
     await saveExam({},true); await saveExam({auditSig:auditSig()},true); render(); toast("확인했어요 · 리포트를 보낼 수 있어요"); return; }
   if(t.closest("#r-links")){ const R=auditExam(); if(R.length&&EX.cfg.auditSig!==auditSig()) return toast("먼저 채점 점검을 확인해 주세요",3000); const j=await api(`/api/mock?exam=${EX.id}&report=1`); const [,m,d]=EX.day.split("-");
-    const txt=j.list.map(r=>r.monthly?`[${r.name}]\n${r.kid}의 ${r.month.mon}월, 헤이즐쌤의 월말 편지입니다.\n${location.origin}/mo/${r.token}?e=${EX.id}`:`헤이즐 쌤 ${EX.title} 성적표 · ${r.name} (${+m}.${+d})\n${location.origin}/mo/${r.token}?e=${EX.id}`).join("\n\n");
+    const txt=j.list.map(r=>r.monthly?`[${r.name}]\n[필독] ${r.month.mon}월 월말평가 TEST 결과입니다. 반드시 확인해 주세요!\n${r.kid}의 성적과 한 달 기록을 담은 헤이즐쌤의 ${r.month.mon}월 월말 편지입니다.\n${location.origin}/mo/${r.token}?e=${EX.id}`:`헤이즐 쌤 ${EX.title} 성적표 · ${r.name} (${+m}.${+d})\n${location.origin}/mo/${r.token}?e=${EX.id}`).join("\n\n");
     try{ await navigator.clipboard.writeText(txt); toast(`${j.list.length}명 링크를 복사했어요`); }catch(err){ prompt("링크",txt); } return; }
   const ce=t.closest("[data-cedit]"); if(ce){ const s=ce.dataset.cedit, sh=sheetOf(s), cm=sh.comment||{};
     $("#cedit").innerHTML=`<div class="card" style="margin-top:12px"><b>${esc(s)} 코멘트</b><div class="note" style="margin:6px 0">비우고 저장하면 규칙 템플릿 총평으로 돌아가요.</div><textarea class="fld" id="ce-b" style="min-height:140px" placeholder="본문 (**강조**는 노란 형광펜)">${esc(cm.body||"")}</textarea>
