@@ -223,6 +223,7 @@ export default async function handler(req, res) {
         const from = S(b.from, 20), to = S(b.to, 20);
         if (!from || !to || from === to) return res.status(400).json({ error: "합칠 이름을 골라 주세요" });
         const a = await sql`update attempts set student = ${to} where student = ${from} returning id`;
+        await sql`update dictation set student = ${to} where student = ${from}`;
         await sql`delete from hw_checks k where k.student = ${from} and exists (select 1 from hw_checks k2 where k2.item_id = k.item_id and k2.student = ${to})`;
         await sql`update hw_checks set student = ${to} where student = ${from}`;
         await sql`delete from report_notes n where n.student = ${from} and exists (select 1 from report_notes n2 where n2.student = ${to} and n2.day = n.day and n2.kind = n.kind)`;

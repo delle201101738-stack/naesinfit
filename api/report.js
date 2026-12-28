@@ -81,7 +81,8 @@ export default async function handler(req, res) {
     }
     const extra = { notes, klass, teacher, att, dts, lvl, hwn };
 
-    if (!rows.length) return res.status(200).json({ ok: true, student, rows: [], cls: [], wrong: [], hw, days: 0, ...extra });
+    const dict = (await sql`select unit_id, q, mode, total, correct, created_at from dictation where student = ${student} order by created_at desc limit 500`).reverse();
+    if (!rows.length) return res.status(200).json({ ok: true, student, dict, rows: [], cls: [], wrong: [], hw, days: 0, ...extra });
 
     // 전체 학생 평균(반평균) — 교재·파트별
     // 반평균 — 같은 교재(과)·같은 시험(파트)·같은 날(한국 시간) 본 학생들, 학생마다 그날 최고 기록 1개씩 (재시험 제외)
@@ -129,7 +130,7 @@ export default async function handler(req, res) {
       limit 1500`;
 
     const days = new Set(rows.map(r => new Date(+new Date(r.created_at) + 9 * 3600e3).toISOString().slice(0, 10))).size;   // 한국 시간 기준 날짜
-    res.status(200).json({ ok: true, student, rows, cls, wrong, dwrong, hw, days, ...extra });
+    res.status(200).json({ ok: true, student, dict, rows, cls, wrong, dwrong, hw, days, ...extra });
   } catch (e) {
     console.error("[report]", e);
     res.status(500).json({ error: "리포트를 만들지 못했습니다" });

@@ -114,6 +114,16 @@ export default async function handler(req, res) {
       const hit = nameFromText(student, all, String(b.className || ""));
       if (hit) stu = hit;
     }
+    if (b.action === "dict") {   // 🎧 듣기 딕테이션 (문항 하나 채점할 때마다)
+      const total = num(b.total), correct = num(b.correct), unit = String(b.unitId || "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 30);
+      const uid = String(b.uid || "").slice(0, 40), q = String(b.q || "").slice(0, 10), mode = b.mode === "f" ? "f" : "b";
+      if (!uid || !unit || !q || total < 1 || total > 2000 || correct < 0 || correct > total) return res.status(400).json({ error: "기록이 올바르지 않습니다" });
+      const miss = (Array.isArray(b.miss) ? b.miss : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n < 200).slice(0, 100);
+      await sql`insert into dictation (uid, student, class_name, unit_id, q, mode, total, correct, hints, miss)
+                values (${uid}, ${stu}, ${String(b.className || "").slice(0, 40)}, ${unit}, ${q}, ${mode}, ${total}, ${correct}, ${Math.max(0, Math.min(200, num(b.hints)))}, ${JSON.stringify(miss)}::jsonb)
+                on conflict (uid) do nothing`;
+      return res.status(200).json({ ok: true });
+    }
     const [row] = await sql`
       insert into attempts (student, class_name, book, unit_id, part, part_name, scope, total, correct, pct, secs, detail, away)
       values (${stu}, ${String(b.className || "").slice(0, 40)}, ${String(b.book || "영어II 천재(강상구) 1과").slice(0, 80)},

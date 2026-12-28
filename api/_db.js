@@ -40,6 +40,12 @@ export async function ensure() {
   // 동형모고 점수(소수점) — correct는 정수라 86.8점이 87로 보이던 것 방지. 있으면 이 값을 맞힌 수 대신 씀
   await sql`alter table attempts add column if not exists score real`;
   await sql`alter table attempts add column if not exists away jsonb`;   // 📵 시험 중 화면 이탈 {n, ev:[[시각, 초]]}
+  // 🎧 듣기 딕테이션 점수 — 시험(attempts)과 따로 둬서 평균·재시 판정·반 석차에 안 섞임
+  await sql`create table if not exists dictation (
+      id bigserial primary key, uid text not null unique, student text not null, class_name text not null default '', unit_id text not null,
+      q text not null, mode text not null, total int not null, correct int not null, hints int not null default 0,
+      miss jsonb not null default '[]'::jsonb, created_at timestamptz not null default now())`;
+  await sql`create index if not exists dictation_student_idx on dictation (student)`;
   // 반 · 숙제 검사 (시험과 별개)
   await sql`create table if not exists hw_classes (
       id bigserial primary key, name text not null, created_at timestamptz not null default now())`;
