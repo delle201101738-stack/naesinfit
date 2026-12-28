@@ -248,12 +248,27 @@ function doneRateOf(rows){
 const fmt=d=>{const x=new Date(d);const p=n=>String(n).padStart(2,"0");
   return `${x.getFullYear()}.${p(x.getMonth()+1)}.${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`;};
 
+let LD=[], LDC=null;   // 🎧 듣기 딕테이션 기록 · 문장
+/* 🎧 그날 딕테이션: 학생마다 문항별 첫 점수 → 최고 점수 (평균·재시 판정에는 안 넣음) */
+function ldCard(day,inSet,cls){
+  const X=LD.filter(r=>(!inSet||inSet.has(r.student))&&iDk(r.created_at)===day).slice().reverse(); if(!X.length) return "";
+  const pc=r=>Math.round(r.correct/r.total*100), G={}, W={};
+  X.forEach(r=>{ const k=r.mode+r.q, o=((G[r.student] ||= {})[k] ||= {q:r.q,m:r.mode,f:pc(r),b:0,h:0}); o.b=Math.max(o.b,pc(r)); o.h=Math.max(o.h,+r.hints||0);
+    iJ(r.miss).forEach(i=>{ const w=W[r.q+"|"+i] ||= {q:r.q,i:+i,n:new Set()}; w.n.add(r.student); }); });
+  const st=Object.keys(G).sort((a,b)=>a.localeCompare(b,"ko")), line=o=>`${o.q}번${o.m==="f"?" 통문장":""} ${o.f}${o.b>o.f?`→${o.b}`:""}점`;
+  const av=s=>{ const v=Object.values(G[s]); return Math.round(v.reduce((n,o)=>n+o.f,0)/v.length); };
+  const ws=Object.values(W).filter(w=>w.n.size>=2).sort((a,b)=>b.n.size-a.n.size).slice(0,5), txt=w=>{ const q=LDC&&LDC.qs.find(q=>q.id===w.q), s=q&&q.s[w.i]; return s?s.en.replace(/[\[\]]/g,""):""; };
+  return `<div class="card" style="padding:16px 20px;margin-top:12px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:14.5px">🎧 듣기 딕테이션</b><span class="pill p-mid">${st.length}명</span><span style="margin-left:auto">${insCopyBtn("ld",`[${cls} ${day.slice(5).replace("-","/")}] 듣기 딕테이션 ${st.length}명\n`+st.map(s=>`- ${s}: `+Object.values(G[s]).map(line).join(", ")).join("\n"))}</span></div>
+    <div style="font-size:12px;color:var(--ink-3)">첫 점수→최고 점수 · 평균 정답률·재시 판정에는 넣지 않아요</div>
+    ${st.map(s=>`<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)"><button style="font-weight:800;color:var(--accent);flex:none" data-stu="${esc(s)}">${esc(s)}</button><span style="font-size:12.5px;color:var(--ink-2)"><b>첫 점수 평균 ${av(s)}점</b> · ${Object.values(G[s]).map(o=>esc(line(o))+(o.h?` <span style="color:var(--ink-3)">(힌트 ${o.h})</span>`:"")).join(" · ")}</span></div>`).join("")}
+    ${ws.length?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ink-3)">많이 못 들은 문장</div>${ws.map(w=>`<div style="font-size:13px;padding:4px 0"><b style="color:var(--no)">${w.n.size}명</b> · ${esc(w.q)}번 ${esc(txt(w))}</div>`).join("")}`:""}</div>`; }
 async function load(){
   const r=await fetch("/api/results",{headers:{"x-pin":PIN}});
   if(r.status===401){ const j=await r.json().catch(()=>({})); throw new Error(j.error||"비밀번호가 맞지 않습니다"); }
   if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||"불러오지 못했습니다"); }
   await loadHw();
-  const j=await r.json(); ALL=(j.rows||[]).map(x=>({...x, book:String(x.book||"").replace(/\s*올킬\s*$/,"").trim()}));
+  const j=await r.json(); LD=j.dict||[]; if(LD.length&&!LDC) try{ LDC=await (await fetch("content/ld2503.json",{cache:"no-store"})).json(); }catch(e){}
+  ALL=(j.rows||[]).map(x=>({...x, book:String(x.book||"").replace(/\s*올킬\s*$/,"").trim()}));
   try{ const cr=await fetch("content/index.json",{cache:"no-store"}); if(cr.ok) MF=await cr.json(); }catch(e){}
 }
 $("#pin-go").onclick=async()=>{
@@ -937,6 +952,7 @@ function renderIns(){
     ${awayCard}
     ${stayCard}
     ${noteCard}
+    ${ldCard(day,inSet,clsName)}
     ${cmp}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px">
       <div class="card" style="padding:16px 20px">${ttl("🔤 어휘 통재시",vocFull.length,insCopyBtn("v",`[${clsName} ${dd}] 어휘 통재시 ${vocFull.length}명\n`+vocFull.map(s=>`${s} (${failTxt(s,"어휘")})`).join("\n")))}

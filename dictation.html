@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>듣기 딕테이션 · hazel_studylog</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1024);--ink:light-dark(#12172e,#eef0fb);--sub:light-dark(#565d78,#a9b0cf);--line:light-dark(#d9dcea,#2c3354);--blue:light-dark(#1f3fd6,#2747e0);--soft:light-dark(#fff6cf,#2b2a1c);--yel:#ffd84a;--ok:light-dark(#0b7a4b,#5fdca0);--no:light-dark(#c8202f,#ff8a92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+button.main{background:var(--yel);border-color:var(--yel);color:#12172e;font-weight:700}
+.w{max-width:960px;margin:auto;padding-inline:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header .w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px 14px}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.15;margin:0}header p{margin:4px 0 0;color:var(--sub);font-size:15px}
+#who{display:flex;gap:14px;align-items:center;flex-wrap:wrap}#who a{color:light-dark(#1f3fd6,#9db0ff);font-weight:700;padding:10px 0}
+#lock{padding-block:40px;font-size:20px;font-weight:700}#sent{font-size:14px;color:var(--sub);flex-basis:100%;margin:0}
+nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding-bottom:16px}
+nav button{padding:4px 0;line-height:1.2;font-weight:700}nav small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+nav button[aria-current=true]{background:var(--blue);border-color:var(--blue);color:#fff}nav button[aria-current=true] small{color:#fff}
+</style>
+<header><div class="w"><div><h1>고2 3월 모의고사 듣기 딕테이션</h1><p>2025학년도 전국연합 1~17번 · 듣고, 쓰고, 바로 채점</p></div>
+<div id="who"><a href="./">← 스터디로그 홈</a><b id="name"></b></div></div></header>
+<div class="w" id="lock" hidden></div>
+<nav class="w" id="nav" aria-label="문항"></nav>
+<style>
+#bar{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff}
+#bar .w{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-block:10px}
+#bar input[type=range]{flex:1 1 140px;accent-color:var(--yel);height:44px}
+#bar label{font-size:14px}#bar select{height:44px;border-radius:8px;border:1px solid #ffffff88;background:#ffffff22;color:#fff;padding:0 6px;font-size:16px}#bar option{color:#12172e;background:#fff}
+#tm{font-variant-numeric:tabular-nums;font-size:14px}
+</style>
+<div id="bar"><div class="w"><button class="main" id="all">▶ 전체 듣기</button><input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="재생 위치"><span id="tm">0:00</span>
+<label>속도 <select id="rate"><option value="0.7">0.7×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select></label>
+<label>문장 반복 <select id="rep"><option value="1" selected>1번</option><option value="2">2번</option><option value="3">3번</option></select></label></div></div>
+<style>
+main{padding-block:20px 60px}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:start}
+.top h2{font-size:22px;line-height:1.3;margin:0}.top p{margin:4px 0 0;color:var(--sub)}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#help{font-size:14px;color:var(--sub);margin:14px 0 6px}
+.s{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;padding:12px 6px;border-top:1px solid var(--line);align-items:start}
+.s.on{background:var(--soft)}.s .p{padding:0;border-radius:50%;width:44px}.s .h{padding:0 10px;font-size:14px}
+.t{font-size:18px;line-height:2.35;padding-top:1px;word-break:normal}.g{font-size:13px;color:var(--sub);margin-right:8px}
+.t input{height:38px;border:0;border-bottom:2px solid var(--blue);background:light-dark(#eef1ff,#1a2146);border-radius:4px 4px 0 0;padding:0 6px;font-size:17px;max-width:100%}
+.t textarea{display:block;width:100%;min-height:54px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;font-size:17px;line-height:1.5}
+.r{font-size:18px;line-height:1.8}.r b{color:var(--ok)}.r i{font-style:normal;font-weight:700;color:var(--no);text-decoration:underline;text-underline-offset:4px}.r s{color:var(--sub);font-size:15px;margin-left:4px}
+.k,.my{font-size:15px;color:var(--sub);margin:2px 0 0;line-height:1.6}
+#foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-top:3px solid var(--ink);padding-top:16px;margin-top:4px}
+#score{font-size:26px;font-weight:700;flex:1 1 220px;line-height:1.3}#score small{display:block;font-size:14px;font-weight:400;color:var(--sub)}
+#ex{padding:0;margin:20px 0 0;list-style:none;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}#ex li{background:var(--soft);padding:10px 12px;border-radius:8px}
+#copyBox{width:100%;height:150px;margin-top:12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px}
+@media(max-width:600px){nav{grid-template-columns:repeat(6,minmax(0,1fr))}.s{grid-template-columns:44px minmax(0,1fr)}.s .h{grid-column:2;justify-self:start}}
+</style>
+<main class="w"><div class="top"><div><h2 id="ttl"></h2><p id="ask"></p></div>
+<div class="seg" id="seg"><button data-m="b">빈칸 쓰기</button><button data-m="f">통문장 쓰기</button></div></div>
+<p id="help"></p><div id="list"></div>
+<div id="foot"><div id="score" aria-live="polite"></div><button id="again" hidden>틀린 것만 다시</button><button id="reset" hidden>처음부터</button><button class="main" id="grade">채점하기</button><button id="next">다음 문항 →</button><button id="copy">결과 복사</button></div>
+<textarea id="copyBox" readonly hidden aria-label="결과"></textarea><p id="sent" aria-live="polite"></p><ul id="ex"></ul></main>
+<script type="module">
+const $=i=>document.getElementById(i),UNIT='ld2503';
+// 학생 이름·반은 스터디로그 앱에 로그인한 것을 그대로 씀
+let ME={};try{ME=JSON.parse(localStorage.getItem('naesinfit.review.v1')||'{}')||{}}catch(e){}
+const NAME=ME.name||'',CLS=(ME.cls&&ME.cls.name)||'';
+let U=null;try{const r=await fetch('content/'+UNIT+'.json',{cache:'no-store'});if(!r.ok)throw 0;U=await r.json()}catch(e){$('lock').hidden=false;$('lock').textContent='문제를 불러오지 못했어요. 새로고침해 주세요.'}
+// open[반 이름] = 'closed'(잠김) 또는 여는 시각(ISO). 없으면 바로 열림
+const op=U&&U.open&&U.open[CLS],locked=!!op&&(op==='closed'||Date.now()<Date.parse(op));
+if(!U||locked){for(const e of document.querySelectorAll('#nav,#bar,main'))e.hidden=true;if(locked){$('lock').hidden=false;$('lock').textContent='🔒 '+(U.lockMsg||'아직 열리지 않았어요')}$('name').textContent=NAME}
+else{
+const D=U.qs,KEY='naesinfit.dict.'+UNIT+'.'+NAME;
+let S={mode:'b',q:D[0].id,rec:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const Q=()=>D.find(x=>x.id===S.q)||D[0];
+// 기록: rec['b:1'] = {v:{칸:답}, g:채점됨, first:[맞음,전체], last:[맞음,전체], h:{힌트 쓴 문장}}
+const rec=(id=S.q,m=S.mode)=>S.rec[m+':'+id]??={v:{},h:{}};
+const pct=a=>Math.round(a[0]/a[1]*100);
+
+/* ---------- 채점 ---------- */
+const NUM={one:1,two:2,three:3,four:4,five:5,ten:10,twelfth:'12th',fifteen:15,seventeenth:'17th',nineteenth:'19th','twenty-fourth':'24th','three-d':'3d','ms':'ms','miss':'ms',place:'placed',hm:'hmm',keyring:'key',ok:'okay'};
+// 줄임말은 양쪽 다 풀어서 비교 (it's = it is)
+const LONG=[[/\bwon't\b/g,'will not'],[/\bcan't\b|\bcannot\b/g,'can not'],[/n't\b/g,' not'],[/'re\b/g,' are'],[/'ll\b/g,' will'],[/'ve\b/g,' have'],[/'m\b/g,' am'],[/'d\b/g,' would'],[/\blet's\b/g,'let us'],[/\b(it|that|he|she|what|there|here)'s\b/g,'$1 is']];
+const norm=t=>{t=t.toLowerCase().replace(/[’‘`´]/g,"'").replace(/\$\s*(\d+)/g,'$1 dollars').replace(/(\d+)\s*%/g,'$1 percent').replace(/\b(3|three)[- ]?d\b/g,'three-d').replace(/\btwenty fourth\b/g,'twenty-fourth').replace(/\bkeyrings?\b/g,'key rings');
+  for(const[a,b]of LONG)t=t.replace(a,b);return t};
+const key=w=>{w=w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,'');return String(NUM[w]??w).replace(/[^a-z0-9]/g,'')};
+// 하이픈 단어는 나눠서 비교 (eye catching = eye-catching)
+const toks=t=>norm(t).split(/\s+/).flatMap(w=>{const c=w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,'');return NUM[c]?[c]:w.split('-')}).map(key).filter(Boolean);
+const words=t=>t.split(/\s+/).filter(Boolean).flatMap(w=>{const c=w.toLowerCase().replace(/[^a-z-]/g,'');return NUM[c]||!c.includes('-')?[w]:w.split(/(?<=-)/)});
+function diff(ans,inp){ // 정답 단어마다 맞았는지 (LCS)
+  const W=words(ans),A=[],own=[];W.forEach((w,i)=>toks(w).forEach(k=>{A.push(k);own.push(i)}));
+  const B=toks(inp),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ok=W.map(()=>true);let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){i++;j++}else if(L[i+1][j]>=L[i][j+1])ok[own[i++]]=false;else j++}
+  while(i<n)ok[own[i++]]=false;
+  return{W,ok,extra:Math.max(0,m-n)};
+}
+const mark=d=>d.W.map((w,i)=>(d.ok[i]?`<b>${esc(w)}</b>`:`<i>${esc(w)}</i>`)+(w.endsWith('-')?'':' ')).join('').trim();
+const parts=en=>en.split(/(\[[^\]]+\])/).filter(Boolean);
+const plain=en=>en.replace(/[\[\]]/g,'');
+const cells=(s,i,m=S.mode)=>m==='f'?[[i+'',plain(s.en)]]:parts(s.en).filter(p=>p[0]==='[').map((p,k)=>[i+'.'+k,p.slice(1,-1)]);
+function tally(q,r,m=S.mode){let a=0,b=0;q.s.forEach((s,i)=>cells(s,i,m).forEach(([k,t])=>{const d=diff(t,r.v[k]||'');b+=d.W.length;a+=Math.max(0,d.ok.filter(Boolean).length-(m==='f'?d.extra:0))}));return[a,b]}
+const cellOk=(t,v)=>{const d=diff(t,v||'');return d.ok.every(Boolean)&&!d.extra};
+
+/* ---------- 재생 ---------- */
+const au=new Audio();au.preload='auto';au.preservesPitch=true;
+let seg=null,cache={},tick=0;
+async function load(){const q=Q(),id=q.id;stop();$('all').disabled=true;$('all').textContent='음원 준비 중';
+  try{cache[id]??=URL.createObjectURL(await(async()=>{const r=await fetch(q.f);if(!r.ok)throw 0;return r.blob()})());
+    if(S.q!==id)return;au.src=cache[id];au.playbackRate=au.defaultPlaybackRate=+$('rate').value;$('all').disabled=false;label()}
+  catch(e){if(S.q===id)$('all').textContent='음원을 못 불러왔어요 · 새로고침'}}
+const label=()=>{if(!$('all').disabled)$('all').textContent=!au.paused&&!seg?'❚❚ 멈춤':'▶ 전체 듣기'};
+function stop(){au.pause();seg=null}
+function play(i){if($('all').disabled)return;const s=Q().s[i];if(seg&&seg.i===i&&!au.paused){stop();return}
+  seg={i,a:s.a,b:s.b,n:+$('rep').value};au.currentTime=s.a;au.playbackRate=+$('rate').value;au.play().catch(()=>{});}
+function loop(){cancelAnimationFrame(tick);
+  if(seg&&au.currentTime>=seg.b){if(--seg.n>0)au.currentTime=seg.a;else{stop()}}
+  paint();if(!au.paused)tick=requestAnimationFrame(loop)}
+function paint(){const t=au.currentTime,d=au.duration||0;$('seek').max=d||100;$('seek').value=t;$('tm').textContent=[t,d].map(x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')).join(' / ');
+  const on=au.paused?-1:seg?seg.i:Q().s.findIndex(s=>t>=s.a&&t<s.b);
+  document.querySelectorAll('.s').forEach(e=>{const x=+e.dataset.i===on;if(e.classList.contains('on')!==x){e.classList.toggle('on',x);e.querySelector('.p').textContent=x&&seg?'■':'▶'}})}
+for(const e of['play','pause','loadedmetadata','seeked'])au.addEventListener(e,()=>{label();e==='play'?loop():paint()});
+au.addEventListener('timeupdate',()=>{if(document.hidden)loop()});
+$('all').onclick=()=>{if(!au.paused&&!seg)au.pause();else{const was=seg;seg=null;if(was||au.ended)au.currentTime=0;au.play().catch(()=>{})}};
+$('seek').oninput=e=>{seg=null;au.currentTime=+e.target.value};
+$('rate').onchange=e=>{au.playbackRate=au.defaultPlaybackRate=+e.target.value};
+
+/* ---------- 화면 ---------- */
+const hintOf=t=>words(t).map(w=>{const m=w.match(/[a-z0-9]/i);return m?m[0]+'…':w}).join(' ');
+const ATTR='autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
+function nav(){$('nav').innerHTML=D.map(q=>{const r=S.rec[S.mode+':'+q.id];return`<button data-q="${q.id}" aria-current="${q.id===S.q}">${q.id}<small>${r?.last?pct(r.last)+'점':r&&Object.values(r.v).some(Boolean)?'푸는 중':'-'}</small></button>`}).join('')}
+function draw(){const q=Q(),r=rec();nav();
+  $('ttl').textContent=q.id+'번 · '+q.type;$('ask').textContent=q.q;
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  $('help').textContent=r.g?'초록은 맞은 단어, 빨간 밑줄은 틀리거나 빠뜨린 단어예요. ▶로 다시 듣고 따라 읽어 보세요.':S.mode==='b'?'▶를 눌러 한 문장씩 듣고 빈칸을 채우세요. Enter = 다음 칸(새 문장이면 자동 재생), Ctrl+Space = 다시 듣기.':'문장을 듣고 통째로 쓰세요. 대소문자와 문장부호는 채점하지 않아요. Enter = 다음 문장, Ctrl+Space = 다시 듣기.';
+  $('list').innerHTML=q.s.map((s,i)=>{const cs=cells(s,i);let body,k=0;
+    const g=`<span class="g">${s.g==='M'?'남':'여'}</span>`;
+    if(r.g){body=S.mode==='f'?mark(diff(cs[0][1],r.v[cs[0][0]]||'')):parts(s.en).map(p=>p[0]!=='['?esc(p):(()=>{const[c,t]=cs[k++],v=r.v[c]||'';return mark(diff(t,v))+(cellOk(t,v)?'':(v.trim()?`<s>${esc(v)}</s>`:''))})()).join('');
+      const v=r.v[i]||'';body=`<div class="r">${g}${body}</div>`+(S.mode==='f'&&!cellOk(cs[0][1],v)?`<p class="my">내 답: ${esc(v)||'안 씀'}</p>`:'')+`<p class="k">${esc(s.ko)}</p>`}
+    else{const f=S.mode==='f';body=`<div class="t">${g}`+(f?`<textarea id="c${i}" data-c="${i}" rows="1" ${ATTR} aria-label="${i+1}번째 문장" placeholder="${r.h[i]?esc(hintOf(cs[0][1])):'들은 문장을 쓰세요'}">${esc(r.v[i]||'')}</textarea>`:
+      parts(s.en).map(p=>{if(p[0]!=='[')return esc(p);const[c,t]=cs[k++],n=words(t).length;return`<input id="c${c.replace('.','_')}" data-c="${c}" ${ATTR} aria-label="빈칸 ${n}단어" placeholder="${r.h[i]?esc(hintOf(t)):n>1?n+'단어':''}" value="${esc(r.v[c]||'')}" style="width:${Math.max(5.5,t.length*.58+1.6)}em">`}).join(''))+'</div>'}
+    return`<div class="s" data-i="${i}"><button class="p" aria-label="${i+1}번째 문장 듣기">▶</button><div>${body}</div>${!r.g&&cs.length?`<button class="h" ${r.h[i]?'disabled':''}>${r.h[i]?'힌트 씀':'첫 글자'}</button>`:''}</div>`}).join('');
+  $('ex').innerHTML=r.g?q.ex.map(([a,b])=>`<li><b>${esc(a)}</b><br>${esc(b)}</li>`).join(''):'';
+  foot();paint()}
+function foot(){const r=rec(),q=Q(),g=!!r.g;$('grade').hidden=g;$('reset').hidden=!g;$('again').hidden=!g||r.last[0]===r.last[1];
+  if(g){const h=Object.keys(r.h).length;$('score').innerHTML=`${pct(r.last)}점 <small>${r.last[1]}단어 중 ${r.last[0]}개 맞음 · 첫 점수 ${pct(r.first)}점${h?' · 힌트 '+h+'문장':''}</small>`}
+  else{const c=q.s.flatMap((s,i)=>cells(s,i)),n=c.filter(([k])=>(r.v[k]||'').trim()).length;$('score').innerHTML=`${n} / ${c.length} <small>${S.mode==='b'?'채운 빈칸':'쓴 문장'}</small>`}}
+function go(id){S.q=id;save();draw();load();$('copyBox').hidden=true}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.q)};
+$('seg').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.m;save();stop();draw()}};
+$('list').addEventListener('input',e=>{const c=e.target.dataset.c;if(c!=null){rec().v[c]=e.target.value;save();foot()}});
+$('list').addEventListener('click',e=>{const row=e.target.closest('.s');if(!row)return;const i=+row.dataset.i;
+  if(e.target.closest('.p')){play(i);const f=row.querySelector('input,textarea');if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true})}
+  if(e.target.closest('.h')){rec().h[i]=1;save();const a=Object.fromEntries(cells(Q().s[i],i));row.querySelectorAll('[data-c]').forEach(f=>{f.placeholder=hintOf(a[f.dataset.c]);});const b=row.querySelector('.h');b.disabled=true;b.textContent='힌트 씀';row.querySelector('input,textarea')?.focus()}});
+$('list').addEventListener('keydown',e=>{const f=e.target;if(f.dataset.c==null||e.isComposing)return;const row=f.closest('.s');
+  if(e.code==='Space'&&e.ctrlKey){e.preventDefault();seg=null;play(+row.dataset.i)}
+  if(e.key==='Enter'){e.preventDefault();const a=[...$('list').querySelectorAll('[data-c]')],n=a[a.indexOf(f)+1];if(!n){$('grade').focus();return}
+    n.focus();const r2=n.closest('.s');if(r2!==row){r2.scrollIntoView({block:'center'});seg=null;play(+r2.dataset.i)}}});
+$('grade').onclick=()=>{const r=rec(),q=Q();if(!Object.values(r.v).some(v=>(v||'').trim())){$('score').innerHTML='아직 쓴 답이 없어요 <small>▶를 눌러 듣고 먼저 써 보세요</small>';return}
+  stop();r.last=tally(q,r);r.first??=r.last;r.miss??=q.s.map((s,i)=>cells(s,i).some(([k,t])=>!cellOk(t,r.v[k]))?i:-1).filter(i=>i>=0);r.g=1;save();draw();report(q,r)};
+$('again').onclick=()=>{const r=rec();Q().s.forEach((s,i)=>cells(s,i).forEach(([k,t])=>{if(!cellOk(t,r.v[k]))r.v[k]=''}));r.g=0;save();draw();const f=[...$('list').querySelectorAll('[data-c]')].find(x=>!x.value);if(f){f.scrollIntoView({block:'center'});f.focus()}};
+$('reset').onclick=()=>{const r=rec();r.v={};r.h={};r.g=0;save();draw();scrollTo(0,0)};
+$('next').onclick=()=>{go(D[(D.findIndex(q=>q.id===S.q)+1)%D.length].id);scrollTo(0,0)};
+$('name').textContent=NAME?NAME+(CLS?' · '+CLS:''):'';
+if(!NAME)$('sent').innerHTML='<a href="./">스터디로그에 이름을 넣고 들어오면</a> 점수가 선생님께 가요.';
+/* ---------- 선생님께 전송 (끊기면 보관했다가 다시) ---------- */
+const QK='naesinfit.dict.queue',qg=()=>{try{return JSON.parse(localStorage.getItem(QK))||[]}catch(e){return[]}},qs=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-60)))}catch(e){}};
+let busy=false;
+async function flush(){if(busy)return;busy=true;try{for(let a=qg();a.length;a=qg()){const r=await fetch('api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a[0])});if(!r.ok&&r.status!==400)throw 0;qs(qg().slice(1))}
+  if(NAME)$('sent').textContent='✓ 선생님께 전송 완료'}catch(e){$('sent').textContent='점수를 보관했어요 · 인터넷이 연결되면 자동으로 보내요'}busy=false}
+function report(q,r){if(!NAME)return;const miss=q.s.map((s,i)=>cells(s,i).some(([k,t])=>!cellOk(t,r.v[k]))?i:-1).filter(i=>i>=0);
+  qs([...qg(),{action:'dict',uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),student:NAME,className:CLS,unitId:UNIT,q:q.id,mode:S.mode,total:r.last[1],correct:r.last[0],hints:Object.keys(r.h).length,miss}]);$('sent').textContent='결과 전송 중…';flush()}
+addEventListener('online',flush);if(qg().length)flush();
+$('copy').onclick=async()=>{const L=[`[듣기 딕테이션] 고2 2025년 3월 · ${NAME||'이름 없음'}`];
+  for(const[m,t]of[['b','빈칸 쓰기'],['f','통문장 쓰기']]){const a=D.filter(q=>S.rec[m+':'+q.id]?.first);if(!a.length)continue;
+    L.push(`■ ${t} (${a.length}/${D.length}문항)`);
+    for(const q of a){const r=S.rec[m+':'+q.id];L.push(`${q.id}번 첫 점수 ${pct(r.first)} → 최근 ${pct(r.last)}`);(r.miss||[]).slice(0,3).forEach(i=>L.push('  · '+plain(q.s[i].en)))}}
+  if(L.length===1)L.push('아직 채점한 문항이 없어요.');const x=L.join('\n'),b=$('copyBox');b.value=x;b.hidden=false;
+  try{await navigator.clipboard.writeText(x);$('copy').textContent='복사했어요'}catch(e){b.focus();b.select();$('copy').textContent='아래 글을 복사하세요'}setTimeout(()=>$('copy').textContent='결과 복사',2500)};
+if(!D.some(q=>q.id===S.q))S.q=D[0].id;
+window.__t={cellOk,D,au};
+draw();load();
+}
+</script></body></html>

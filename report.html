@@ -645,6 +645,16 @@ function daySel(D, allDays, day, extra){
   const list=allDays.includes(day)?allDays:allDays.concat(day).sort();
   return `<select id="daysel" style="padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;font-size:13px;${extra||""}">${list.slice().reverse().map(d=>`<option value="${d}"${d===day?" selected":""}>${lab(d)}${d===dkey(new Date())&&!allDays.includes(d)?" · 기록 없음":""}</option>`).join("")}</select>`;
 }
+/* 🎧 그날 듣기 딕테이션 — 문항마다 첫 점수 → 최고 점수 (시험 정답률에는 안 넣음) */
+function ldHTML(D, day){
+  const X=(D.dict||[]).filter(r=>dkey(r.created_at)===day); if(!X.length) return "";
+  const pc=r=>Math.round(r.correct/r.total*100), G={};
+  X.forEach(r=>{ const o=G[r.mode+r.q] ||= {q:r.q,m:r.mode,f:pc(r),b:0}; o.b=Math.max(o.b,pc(r)); });
+  const L=Object.values(G), a=k=>Math.round(L.reduce((n,o)=>n+o[k],0)/L.length);
+  return `<h2 class="s">🎧 듣기 딕테이션 (받아쓰기)</h2>
+  <div class="card" style="padding:15px 18px;font-size:13.5px;line-height:1.8"><b>${L.length}문항을 듣고 받아썼어요 · 처음 ${a("f")}점${a("b")>a("f")?` → 다시 듣고 ${a("b")}점`:""}</b><br>
+    ${L.map(o=>`${esc(o.q)}번${o.m==="f"?" 통문장":""} ${o.f}${o.b>o.f?` → ${o.b}`:""}점`).join(" · ")}
+    <div style="font-size:11.5px;color:var(--ink-3)">연습 기록이라 시험 정답률에는 넣지 않았어요.</div></div>`; }
 function renderHwOnly(D, HW, day, allDays){
   const TD=day===dkey(new Date())?"오늘":"이날";
   const H0=hwBlock(HW,day,TD);
@@ -657,7 +667,8 @@ function renderHwOnly(D, HW, day, allDays){
       <div class="rt"><b>${esc(D.student)}</b><span>${fmtDate(day)}</span></div></div>
     <div class="card empty" style="margin-top:16px"><h3>${fmtDate(day)} (${TD})에는 시험·숙제 기록이 없어요</h3>
       <p>다른 날 리포트는 위 날짜 칸에서, 이번 주 전체는 '주간'에서 볼 수 있어요.</p></div>
-    ${todoHTML(D,day,null)}`;
+    ${ldHTML(D,day)}
+  ${todoHTML(D,day,null)}`;
     $("#app").hidden=false; dayChange(); return;
   }
   const days=allDays, CUMo=cumulative(D, day), CDo=cumDelta(CUMo, day);
@@ -675,6 +686,7 @@ function renderHwOnly(D, HW, day, allDays){
   ${headHTML(NOTE&&NOTE.headline||autoHead, !!D.teacher, !!(NOTE&&NOTE.headline))}
   ${attOf(D,day)?`<div class="hero"><div class="chips" style="margin-top:0">${attChip(D,day)}${examChip(D,day)}</div></div>`:""}
   ${H.html}
+  ${ldHTML(D,day)}
   ${todoHTML(D,day,H)}
   ${noteHTML("day", day, NOTE, autoNote, !!D.teacher)}
   ${cumHTML(CUMo, day, D.student)}`;
@@ -956,14 +968,14 @@ async function render(D){
   const HW=(D.hw||[]);
   if(VIEW==="week"||VIEW==="month") return renderRange(D);
   const RA=(D.rows||[]).map(x=>({...x, book:bk(x.book)}));
-  if(!RA.length && !HW.length && !(D.att||[]).length){
+  if(!RA.length && !HW.length && !(D.att||[]).length && !(D.dict||[]).length){
     $("#app").innerHTML=`<div class="empty"><h3>${esc(D.student||"")}님의 기록이 없어요</h3>
       <p>앱에서 한 파트라도 응시하면 리포트가 만들어집니다.</p></div>`;
     $("#app").hidden=false; return;
   }
   /* ① 날짜 먼저 — 기본은 '오늘'. 오늘 기록이 없으면 예전 날 기록을 대신 보여주지 않음 */
   const TODAY=dkey(new Date());
-  const allDays=[...new Set(RA.map(x=>dkey(x.created_at)).concat(HW.map(h=>h.day),attDays(D)))].filter(d=>d<=TODAY).sort();
+  const allDays=[...new Set(RA.map(x=>dkey(x.created_at)).concat(HW.map(h=>h.day),attDays(D),(D.dict||[]).map(x=>dkey(x.created_at))))].filter(d=>d<=TODAY).sort();
   const day=allDays.includes(SELDAY)?SELDAY:TODAY;
   const RD=RA.filter(x=>dkey(x.created_at)===day);
   if(!RD.length) return renderHwOnly(D, HW, day, allDays);
@@ -1160,6 +1172,7 @@ async function render(D){
     <div style="font-size:11px;color:var(--ink-3);margin-top:6px">반평균은 같은 날 같은 시험을 본 학생이 3명 이상일 때만 보여요.</div>
   </div>`:""}
 
+  ${ldHTML(D,day)}
   ${todoHTML(D,day,HB)}
 
   ${noteHTML("day", day, NOTE, LV?LVCMT:cmt.join("<br><br>"), TEACH)}

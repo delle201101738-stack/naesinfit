@@ -1251,7 +1251,11 @@ function vsClick(e){ const t=e.target, g=s=>t.closest(s);
   if(g("[data-vt]")){ const p=livePARTS().find(p=>timedSec(p.id)); vsClose(); if(p){ sel.part=p.id; sel.scope=curScope(); renderSetup(); go("setup"); } }
 }
 document.addEventListener("click",e=>{ if(e.target.closest("#vs-open")) vsOpen(); });
-function renderSmem(){ const el=document.getElementById("smem-slot"); if(!el) return; renderSmem0(el);
+const LDCARD=()=>`<a href="dictation" class="card" style="display:flex;align-items:center;gap:12px;padding:15px 16px;text-decoration:none;color:inherit;margin-bottom:10px">
+    <span style="flex:none;width:42px;height:42px;border-radius:12px;background:var(--cat-1-s);display:grid;place-items:center;font-size:21px">🎧</span>
+    <span style="flex:1;min-width:0"><b style="font-size:15px">듣기 딕테이션</b><span style="display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px">고2 3월 모의고사 1~17번 · 듣고 받아쓰기 · 바로 채점</span></span>
+    <span style="flex:none;color:var(--ink-3);font-size:18px">›</span></a>`;   // 🎧 모든 반 공통 → dictation.html
+function renderSmem(){ const el=document.getElementById("smem-slot"); if(!el) return; renderSmem0(el); el.insertAdjacentHTML("afterbegin",LDCARD());
   { const lk=el.querySelector('a[href^="sentence?school="]'), TOPS={"신서고":"3과 20 · 4과 20"}, sc=lk&&decodeURIComponent((lk.getAttribute("href").split("school=")[1]||""));   // ⭐ 중요문장만 따로
     if(lk&&TOPS[sc]) lk.insertAdjacentHTML("afterend",`<a href="sentence?school=${encodeURIComponent(sc)}&mode=top" class="card" style="display:flex;align-items:center;gap:12px;padding:15px 16px;text-decoration:none;color:inherit;margin-top:10px">
     <span style="flex:none;width:42px;height:42px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;font-size:21px">⭐</span>
@@ -3751,6 +3755,7 @@ function renderQpick(mode){
     + g.lv.map(u=>`<button class="opt" data-qu="${esc(u.id)}" style="padding:20px 16px;margin-bottom:10px">
       <span class="ci" style="background:var(--cat-1-s);color:var(--cat-1);font-size:22px">🆕</span>
       <span style="flex:1"><span class="t" style="font-size:17px">신규 레벨테스트</span><span class="s">⏱ ${u.lvMin||15}분 · ${u.total}문항 · 한 번만 응시해요</span></span><span style="font-size:22px;color:var(--ink-3)">›</span></button>`).join("")
+    + LDCARD()
     + list
     + `<p style="font-size:12.5px;color:var(--ink-3);margin:14px 4px 0;line-height:1.6">다른 교재는 <button id="qpick-all" style="color:var(--accent);font-weight:700">📚 시험범위 전체 보기</button></p>`;
   return true; }
