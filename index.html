@@ -3645,6 +3645,7 @@ function allUnits(all){
   });
   return out;
 }
+let BKM="", BKS="";   // 시험범위 화면에서 고른 영역 · 반
 function renderBooks(){
   if(CLASSES===null && !renderBooks._ld){ renderBooks._ld=1; loadClasses().then(()=>renderBooks()); }
   const list=allUnits();
@@ -3654,6 +3655,11 @@ function renderBooks(){
     ? schs.slice().sort((a,b)=>(b===mine)-(a===mine)).map(n=>`<button class="chip${rs===n?" sel":""}" data-rsch="${esc(n)}">🏫 ${esc(n)}${n===mine?" · 내 학교":""}</button>`).join("")
       + `<button class="chip${rs?"":" sel"}" data-rsch="*">📚 전체 교재</button>` : "";
   $("#books-grade").hidden = !!rs;
+  if(rs!==BKS){ BKS=rs; BKM=""; }
+  const qg=rs&&qpkGroups(rs);
+  if(qg){   // 예비고1 범위: 다른 반으로 들어와서 봐도 첫 화면과 같은 영역별 메뉴
+    const v=qpkView(qg,BKM); BKM=v.mode; $("#books-subj").innerHTML=""; $("#s-books .top h1").textContent=v.title||`${rs} 시험범위`;
+    $("#books-back").hidden=!UNIT&&!BKM; $("#books-body").innerHTML=v.html; return; }
   if(rs){
     const usAll=rangeOf(rs), isMo=u=>subjOf(u.book)==="모의고사";
     const both=usAll.some(isMo)&&usAll.some(u=>!isMo(u));
@@ -3701,13 +3707,14 @@ function renderBooks(){
     </div>`).join("") || `<div class="empty"><h3>이 학년 교재가 없습니다</h3><p>학년을 바꿔 보세요</p></div>`;
 }
 $("#books-body").addEventListener("click",async e=>{
-  const b=e.target.closest("[data-unit]"); if(!b) return;
-  const u=allUnits(true).find(x=>x.id===b.dataset.unit); if(!u) return;
+  const m=e.target.closest("[data-qm]"); if(m){ BKM=m.dataset.qm; renderBooks(); window.scrollTo(0,0); return; }
+  const b=e.target.closest("[data-unit],[data-qu]"); if(!b) return;
+  const u=allUnits(true).find(x=>x.id===(b.dataset.unit||b.dataset.qu)); if(!u) return;
   toast("불러오는 중…");
   try{ await loadUnit(u); S.grade=gradeOfBook(u.book); save(); sel={part:null,scope:curScope()}; renderHome(); renderMy(); go("home"); }
   catch(err){ toast(err.message); }
 });
-$("#books-back").onclick=()=>{ renderHome(); go("home"); };
+$("#books-back").onclick=()=>{ if(BKM){ BKM=""; renderBooks(); window.scrollTo(0,0); return; } renderHome(); go("home"); };
 $("#books-sch").addEventListener("click",e=>{
   const b=e.target.closest("[data-rsch]"); if(!b) return;
   const v=b.dataset.rsch; S.rsch = (v==="*") ? "*" : (v===((S.cls&&S.cls.name)||"") ? "" : v); save(); renderBooks();
@@ -3720,16 +3727,14 @@ $("#books-subj").addEventListener("click",e=>{
 $("#books-grade").onclick=()=>{ renderGrades(); go("grade"); };
 /* ⚡ 빠른 선택: 내 반 시험범위에 '데일리 테스트'와 다른 교재(어휘를 봄 등)가 같이 있으면, 들어오자마자 '암기 vs 데일리테스트 응시'를 고르게 함 */
 const isDT = b => /데일리\s*테스트/.test(b.subject||"");
-function qpkGroups(){ const nm=(S.cls&&S.cls.name)||""; if(!nm) return null;
+function qpkGroups(cn){ const nm=cn||(S.cls&&S.cls.name)||""; if(!nm) return null;
   const us=rangeOf(nm); if(!us.length) return null;
   const lv=us.filter(u=>u.lvl), dt=us.filter(u=>isDT(u.book)&&!u.lvl), other=us.filter(u=>!isDT(u.book)&&!u.lvl);
   if(!dt.length || !other.length) return null;
   dt.sort((a,b)=>String(b.id).localeCompare(String(a.id),"en",{numeric:true}));
   return {dt, other, lv}; }
 let QPM="";
-function renderQpick(mode){
-  const g=qpkGroups(); if(!g) return false; QPM=mode||"";
-  $("#qpick-back").hidden=!UNIT&&!QPM;
+function qpkView(g,QPM){   // 예비고1 큰 메뉴·세부 화면 → {mode,title,html}. 첫 화면과 시험범위 화면이 같이 씀
   const books=[...new Set(g.other.map(u=>u.book))], bnm=b=>(b.publisher&&!/헤이즐/.test(b.publisher))?b.publisher:b.subject;
   const vb=books.map(bnm).join(" · ");
   const big=(m,emo,t,sub,col)=>`<button class="opt${QPM===m?" sel":""}" data-qm="${m}" style="padding:20px 16px;margin-bottom:10px">
@@ -3763,10 +3768,12 @@ function renderQpick(mode){
     ["re","🔁","데일리테스트 재시험","영역별로 다시 · 전부 맞혀야 통과","cat-2"],
     ["mo","🎯","월말평가","듣기 · 독해 · 어법 · 어휘 다시 공부하기","cat-4"],
     ["vb","📖",`${esc(vb)} 암기`,`단어 외우기 · 셀프 테스트 · <span class="num">${g.other.length}개</span>`,"cat-1"]].filter(Boolean);
-  const cur=MENU.find(m=>m[0]===QPM); if(!cur) QPM="";
-  $("#s-qpick h1").textContent=cur?cur[2].replace(/&[^;]+;/g,""):"오늘 뭐 할까?"; $("#qpick-back").hidden=!UNIT&&!QPM;
-  $("#qpick-body").innerHTML = cur ? list : MENU.map(m=>big(...m)).join("")
-    + `<p style="font-size:12.5px;color:var(--ink-3);margin:14px 4px 0;line-height:1.6">다른 교재는 <button id="qpick-all" style="color:var(--accent);font-weight:700">📚 시험범위 전체 보기</button></p>`;
+  const cur=MENU.find(m=>m[0]===QPM);
+  return {mode:cur?QPM:"", title:cur?cur[2].replace(/&[^;]+;/g,""):"", html:cur?list:MENU.map(m=>big(...m)).join("")}; }
+function renderQpick(mode){
+  const g=qpkGroups(); if(!g) return false; const v=qpkView(g,mode||""); QPM=v.mode;
+  $("#s-qpick h1").textContent=v.title||"오늘 뭐 할까?"; $("#qpick-back").hidden=!UNIT&&!QPM;
+  $("#qpick-body").innerHTML=v.html+(QPM?"":`<p style="font-size:12.5px;color:var(--ink-3);margin:14px 4px 0;line-height:1.6">다른 교재는 <button id="qpick-all" style="color:var(--accent);font-weight:700">📚 시험범위 전체 보기</button></p>`);
   return true; }
 function openQpick(mode){ if(renderQpick(mode)) go("qpick"); }
 $("#qpick-body").addEventListener("click",async e=>{
