@@ -16,7 +16,20 @@ async function claude(system, content, maxTokens) {
     body: JSON.stringify({ model: MODEL(), max_tokens: maxTokens || 4000, system, messages: [{ role: "user", content }] }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("AI 요청 실패: " + ((j.error && j.error.message) || r.status));
-  return (j.content || []).map(c => c.text || "").join("");
+  const out = (j.content || []).map(c => c.text || "").join("");
+  if (j.stop_reason === "max_tokens") console.error("[mock ai] 답이 길이 한도에서 끊김", j.model, maxTokens, (j.content || []).map(c => c.type).join(","), out.length);
+  return out;
+}
+/* 총평·편지 글 읽기: <body>…</body> → 예전 JSON. 끊긴 답은 받지 않음 */
+const bodyOf = txt => {
+  const s = String(txt || "").trim(), m = s.match(/<body>([\s\S]*?)<\/body>/); let b = m ? m[1].trim() : "";
+  if (!b) { const k = s.match(/\{[\s\S]*\}/); if (k) { try { b = String(JSON.parse(k[0]).body || "").trim(); } catch (e) { const q = k[0].match(/"body"\s*:\s*"([\s\S]*)"\s*\}$/); b = q ? q[1].replace(/\\n/g, "\n").replace(/\\"/g, '"').trim() : ""; } } }
+  return b;
+};
+async function writeBody(system, text) {   // 못 읽으면 한 번 더 (60초 제한 안에서만)
+  const t0 = Date.now();
+  for (let i = 0; i < 2; i++) { const b = bodyOf(await claude(system, [{ type: "text", text }], 4000)); if (b) return b; if (Date.now() - t0 > 25000) break; }
+  throw new Error("AI 답이 중간에 끊겼어요 — 버튼을 한 번 더 눌러 주세요");
 }
 const img = d => { const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(d || "")); if (!m) throw new Error("이미지 형식이 아니에요"); return { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } }; };
 const jsonOf = (txt, arr) => { const m = txt.match(arr ? /\[[\s\S]*\]/ : /\{[\s\S]*\}/); if (!m) throw new Error("AI 답을 읽지 못했어요"); return JSON.parse(m[0]); };
@@ -61,14 +74,14 @@ const SYS_CMT = `너는 영어 학원 담당 선생님이 학부모에게 보내
 - 정답률 최저 영역과 실점 최대 영역이 다르면 둘을 구분해서 말한다.
 - 존댓말 '~습니다/~합니다' 문체, 5~7문장, 한 문단. 마크다운·별표를 쓰지 않는다.
 - 학생은 '{이름} 학생'으로 부른다.
-- 출력은 JSON 한 개만: {"body":"..."}`;
+- 출력은 다른 말 없이 이것만: <body>본문</body>`;
 const SYS_LETTER = `너는 영어 학원 담당 선생님이 학부모에게 보내는 월말 편지를 다듬는다. 입력으로 기록에서 뽑은 편지 초안이 온다.
 규칙:
 - 초안의 사실과 숫자를 그대로 지킨다. 초안에 없는 일화·성격·감정·약속을 지어내지 않는다.
 - 세 문단(한 달의 모습 / 이번 시험에서 보인 점 / 부족한 점과 다음 달에 할 일)을 유지하고, 문단 사이에 빈 줄을 둔다. 전체 5~8문장.
 - 따뜻하지만 담백한 존댓말('~습니다'). 과장, 비유, 느낌표, 이모지, 별표를 쓰지 않는다.
 - 부족한 점은 숨기지 않되 낙인 표현(기초가 없다, 심각하다, 포기)을 쓰지 않고, 무엇을 할지로 끝맺는다.
-- 출력은 JSON 한 개만: {"body":"..."}`;
+- 출력은 다른 말 없이 이것만: <body>본문</body>`;
 /* ── 명단 코드 (OMR 맨 아래 코드 줄 = 학생 번호) ── */
 async function withRoster(cid, cfg) {
   const mem = (await sql`select student from hw_members where class_id = ${cid}`).map(m => m.student).sort((a, b) => a.localeCompare(b, "ko"));
@@ -277,8 +290,8 @@ export default async function handler(req, res) {
         if (isMonthly(e)) {   // 월말평가 편지
           const d = await monthlyData(e, sh, st); if (!d) return res.status(400).json({ error: "확정된 OMR이 없어요" });
           try {
-            const o = jsonOf(await claude(SYS_LETTER, [{ type: "text", text: `학생을 부르는 말: ${d.kid}\n이 달의 이름: ${d.title.t} (${d.title.s})\n세 영역(점수/반평균): ${d.parts.map(p => `${p.k} ${p.pct}/${p.cls}`).join(", ")}\n성취도 ${d.ach.idx} · 성실도 ${d.sinc.idx ?? "기록 없음"}\n편지 초안:\n${d.template}` }], 1500), false);
-            const c = { title: "", body: T(o.body, 4000).replace(/\*\*/g, ""), src: "ai" };
+            const body = await writeBody(SYS_LETTER, `학생을 부르는 말: ${d.kid}\n이 달의 이름: ${d.title.t} (${d.title.s})\n세 영역(점수/반평균): ${d.parts.map(p => `${p.k} ${p.pct}/${p.cls}`).join(", ")}\n성취도 ${d.ach.idx} · 성실도 ${d.sinc.idx ?? "기록 없음"}\n편지 초안:\n${d.template}`);
+            const c = { title: "", body: T(body, 4000).replace(/\*\*/g, ""), src: "ai" };
             await sql`update mock_sheets set comment = ${JSON.stringify(c)}::jsonb where exam_id = ${id} and student = ${st}`;
             return res.status(200).json({ ok: true, comment: c });
           } catch (e2) { return res.status(400).json(e2.message === "NO_KEY" ? { error: "AI 키가 없어요 (Vercel 환경변수 ANTHROPIC_API_KEY)", noKey: true } : { error: e2.message }); }
@@ -291,8 +304,8 @@ export default async function handler(req, res) {
 최우선 복습(반 정답률 70%↑인데 틀림): ${d.wrong.filter(w => w.pri).map(w => w.n + "번").join(", ") || "없음"}
 총평 초안: ${d.template}`;
         try {
-          const o = jsonOf(await claude(SYS_CMT, [{ type: "text", text: msg }], 1200), false);
-          const c = { title: "", body: T(o.body, 4000).replace(/\*\*/g, ""), src: "ai" };
+          const body = await writeBody(SYS_CMT, msg);
+          const c = { title: "", body: T(body, 4000).replace(/\*\*/g, ""), src: "ai" };
           await sql`update mock_sheets set comment = ${JSON.stringify(c)}::jsonb where exam_id = ${id} and student = ${st}`;
           return res.status(200).json({ ok: true, comment: c });
         } catch (e2) {
