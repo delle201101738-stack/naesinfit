@@ -155,7 +155,7 @@ h2.s{margin:26px 0 11px;font-size:15px;font-weight:800;letter-spacing:-.01em;dis
 .cmpb{padding:16px 18px}
 .cmpb .lg{display:flex;gap:14px;font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:10px}
 .cmpb .lg span::before{content:"";display:inline-block;width:12px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.cmpb .lg .me::before{background:var(--pri)} .cmpb .lg .cl::before{background:var(--ink-3);opacity:.45}
+.cmpb .lg .me::before{background:var(--pri)} .cmpb .lg .cl::before{background:#E06A00}
 .cmpb .sum{background:var(--surface-2);border-radius:11px;padding:9px 12px;font-size:12.5px;margin-bottom:6px}
 .cmpb .sum .dt{font-weight:800;font-family:'Archivo',sans-serif;margin-left:4px}
 .cmpb .cg{padding:11px 0;border-top:1px solid var(--line)}
@@ -168,11 +168,15 @@ h2.s{margin:26px 0 11px;font-size:15px;font-weight:800;letter-spacing:-.01em;dis
 .cmpb .cr .tr{height:16px;border-radius:6px;background:var(--surface-2);overflow:hidden}
 .cmpb .cr .tr i{display:block;height:100%;border-radius:6px}
 .cmpb .cr i.me{background:var(--pri)} .cmpb .cr i.me.warn{background:var(--warn)} .cmpb .cr i.me.bad{background:var(--no)}
-.cmpb .cr i.cl{background:var(--ink-3);opacity:.45}
+.cmpb .cr i.cl{background:#E06A00}
 .cmpb .cr em{font-style:normal;text-align:right;font-family:'Archivo',sans-serif;font-weight:800;font-size:13px}
-.cmpb .cr em.c{color:var(--ink-3)}
+.cmpb .cr em.c{color:#E06A00}
 .cmpb .cr.none .na{grid-column:2 / 4;font-size:11px;color:var(--ink-3)}
 .cmpb .cnote{font-size:10.5px;color:var(--ink-3);text-align:right;margin-top:2px}
+.bdg3{display:inline-block;font-size:11px;font-weight:800;line-height:1.5;padding:1px 8px;border-radius:999px;border:1.4px solid;white-space:nowrap}.bdg3.hi{background:var(--ok);border-color:var(--ok);color:#fff}.bdg3.lo{border-color:var(--no);color:var(--no)}.bdg3.eq{border-color:var(--ink-3);color:var(--ink-3)}
+.vs3{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vs3>div{border-radius:14px;color:#fff;text-align:center;padding:11px 6px 12px}.vs3 .m{background:var(--pri)}.vs3 .a{background:#E06A00}.vs3 small{display:flex;justify-content:center;align-items:center;gap:6px;font-size:12.5px;font-weight:800}.vs3 small i{width:10px;height:10px;border-radius:50%;background:#fff}.vs3 .a small i{border-radius:2px}.vs3 b{font-family:'Archivo',sans-serif;font-size:32px;font-weight:800;line-height:1.2}.vs3 b em{font-style:normal;font-size:15px;margin-left:1px}.vs3n{text-align:center;font-size:13.5px;margin-top:10px}
+svg.vsl,.cum svg.vsl{display:block;width:100%;height:auto;max-width:520px;margin:8px auto 10px;overflow:visible}.vst{font-size:12.5px;font-weight:800;margin-top:12px}
+.lgd3{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;font-weight:800;align-items:center}.lgd3 span::before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;background:var(--pri);border-radius:50%}.lgd3 .a::before{background:#E06A00;border-radius:2px}.lgd3 small{font-weight:500;font-size:11.5px;color:var(--ink-3)}
 .areas{display:grid;gap:10px}
 .area{background:var(--surface);border-radius:16px;box-shadow:var(--sh);padding:14px 16px;border-left:5px solid var(--pri)}
 .area.weak{border-left-color:var(--no)} .area.mid{border-left-color:var(--warn)} .area.strong{border-left-color:var(--ok)}
@@ -539,6 +543,20 @@ function analyzeAreas(items,SI){
 }
 /* ── 숙제 검사 (시험과 별개) ── */
 const HWS={done:["✅","완료","ok"],part:["🟡","일부","warn"],none:["❌","안 함","no"],skip:["➖","면제","mute"]};
+/* ── 월말 편지에서 옮겨 온 것: 학생↔반평균 대조 그래프 · 평균 이상/이하 · 짧은 숙제 이름 ── */
+const AVC="#E06A00", side3=g=>g==null?"":`<span class="bdg3 ${g>0?"hi":g<0?"lo":"eq"}">${g>0?"평균 이상":g<0?"평균 이하":"평균과 같음"}</span>`, topPc=(r,n)=>Math.max(1,Math.round(r/n*100));
+const hwShort=t=>{ const c=String(t).split(/[\[★<{(]|!!|\+|셀프테스트|모든 프린트/)[0].replace(/(까지|풀고|필수)\s*$/,"").replace(/\s+/g," ").trim(); return c.length>1?c:String(t).trim(); };
+const hwRest=t=>{ const s=hwShort(t), i=String(t).replace(/\s+/g," ").trim(); return i.startsWith(s)?i.slice(s.length).replace(/^\s*까지/,"").replace(/[★\[\]<>{}]/g," ").replace(/!{2,}/g,"!").replace(/\s+/g," ").trim():""; };
+function vsBox(name,me,av,u,lb){ const g=me==null||av==null?null:Math.round((me-av)*10)/10; return `<div class="vs3"><div class="m"><small><i></i>${esc(name)}</small><b>${me}<em>${u}</em></b></div>${av==null?"":`<div class="a"><small><i></i>반평균</small><b>${av}<em>${u}</em></b></div>`}</div>${g==null?"":`<div class="vs3n">${lb?lb+" ":""}반평균보다 <b class="${g>0?"up":g<0?"down":""}">${g===0?"차이 없음":`${Math.abs(g)}점 ${g>0?"높아요":"낮아요"}`}</b> ${side3(g)}</div>`}`; }
+/* T=[{d:"2026-12-18",p,a,cur}] — 굵은 선·동그라미 = 학생, 주황 선·네모 = 반평균, 사이를 칠해 앞섰는지 보이게 */
+function vsLine(T,label,base){ T=T.filter(x=>x.p!=null); if(T.length<2) return ""; const W=360,H=230,x0=30,x1=W-18,y0=28,y1=H-34,V=T.flatMap(t=>[t.p,t.a]).filter(v=>v!=null),lo=base!=null?base:Math.max(0,Math.floor((Math.min(...V)-8)/10)*10),X=i=>x0+(x1-x0)*i/(T.length-1),Y=v=>y1-(y1-y0)*(v-lo)/(100-lo),f=v=>v.toFixed(1); let fill="";
+  for(let i=1;i<T.length;i++){ const a=T[i-1],b=T[i]; if(a.a==null||b.a==null) continue; const d0=a.p-a.a,d1=b.p-b.a,xa=X(i-1),xb=X(i),po=(P,up)=>`<polygon points="${P.map(q=>q.map(f).join(",")).join(" ")}" fill="${up?"var(--pri)":AVC}" opacity=".2"/>`;
+    if(d0*d1<0){ const r=d0/(d0-d1),xm=xa+(xb-xa)*r,ym=Y(a.p+(b.p-a.p)*r); fill+=po([[xa,Y(a.p)],[xm,ym],[xa,Y(a.a)]],d0>0)+po([[xm,ym],[xb,Y(b.p)],[xb,Y(b.a)]],d1>0); } else fill+=po([[xa,Y(a.p)],[xb,Y(b.p)],[xb,Y(b.a)],[xa,Y(a.a)]],d0+d1>=0); }
+  const pl=k=>T.map((t,i)=>t[k]==null?null:`${f(X(i))},${f(Y(t[k]))}`).filter(Boolean).join(" "), st=100-lo>50?25:10, G=[]; for(let v=100;v>=lo;v-=st) G.push(v);
+  const lab=(x,y,v,c)=>`<text x="${f(x)}" y="${f(y)}" font-size="12.5" font-weight="800" text-anchor="middle" fill="${c}" stroke="var(--surface)" stroke-width="3.6" paint-order="stroke">${v}</text>`;
+  return `<svg class="vsl" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${fill}${G.map(v=>`<line x1="${x0}" x2="${x1}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="var(--grid)"/><text x="${x0-10}" y="${f(Y(v)+4)}" font-size="10.5" text-anchor="end" fill="var(--ink-3)">${v}</text>`).join("")}
+    <polyline points="${pl("a")}" fill="none" stroke="${AVC}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pl("p")}" fill="none" stroke="var(--pri)" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${T.map((t,i)=>{ const x=X(i),up=t.a==null||t.p>=t.a; return `${t.a==null?"":`<rect x="${f(x-4)}" y="${f(Y(t.a)-4)}" width="8" height="8" rx="1.4" fill="${AVC}" stroke="var(--surface)" stroke-width="1.5"/>`}<circle cx="${f(x)}" cy="${f(Y(t.p))}" r="${t.cur?7:5.4}" fill="var(--pri)" stroke="var(--surface)" stroke-width="2"/>${t.a==null?"":lab(x,Math.min(y1+12,Y(t.a)+(up?18:-10)),t.a,AVC)}${lab(x,Math.min(y1+12,Y(t.p)+(up?-11:20)),t.p,"var(--pri)")}<text x="${f(x)}" y="${H-6}" font-size="11" font-weight="${t.cur?800:500}" text-anchor="middle" fill="${t.cur?"var(--pri)":"var(--ink-3)"}">${+t.d.slice(5,7)}.${+t.d.slice(8)}</text>`; }).join("")}</svg>`; }
 function hwBlock(HW, day, TD){
   const todays=HW.filter(h=>h.day===day);
   const chk=todays.filter(h=>h.status&&h.status!=="skip"), td=credR(chk);
@@ -551,7 +569,7 @@ function hwBlock(HW, day, TD){
   if(!todays.length&&!rec.length) return null;
   const item=h=>{ const st=HWS[h.status]||["⏺","미검사","mute"];
     return `<div class="hi ${st[2]}"><span class="hs">${st[0]} ${st[1]}</span>
-      <div class="hb"><b>${esc(h.title)}</b><small>${esc(h.class_name||"")}${h.memo?` · ${esc(h.memo)}`:""}</small>${msHTML(h)}${h.cmemo?`<p>📝 ${esc(h.cmemo)}</p>`:""}</div>
+      <div class="hb"><b>${esc(hwShort(h.title))}</b><small>${[hwRest(h.title),h.memo||""].filter(Boolean).map(esc).join(" · ")||esc(h.class_name||"")}</small>${msHTML(h)}${h.cmemo?`<p>📝 ${esc(h.cmemo)}</p>`:""}</div>
       <span class="hn">${h.score!=null?`<b>${h.score}점</b>`:""}${h.n?`<small>반 완료 ${h.nd}/${h.n}</small>`:""}</span></div>`; };
   // 분모 = 그날 숙제 전부(면제 제외) · 아직 검사 안 한 숙제는 '검사 전'으로 따로 보여 줌 (예전: 검사한 개수만 분모 → 숙제 3개인데 0/1)
   const tot=todays.filter(h=>h.status!=="skip").length||todays.length, un=todays.filter(h=>!h.status).length, pct=chk.length?Math.round(td/chk.length*100):null;
@@ -565,7 +583,7 @@ function hwBlock(HW, day, TD){
         <div class="hbar"><i style="width:${pct||0}%"></i></div>
         <small>${TD} 숙제 완료율 ${pct!==null?pct+"%":"—"}${un&&chk.length?` (검사한 ${chk.length}개 기준 · ${un}개는 검사 전)`:""}${rp!==null?` · 최근 숙제 ${rec.length}개 완료율 <b>${rp}%</b>`:""}</small></div>
     </div>`:`<div class="hsum">${TD} 검사한 숙제 없음${rp!==null?` · 최근 숙제 완료율 <b>${rp}%</b> <small>(${fmtNR(rd)}/${rec.length})</small>`:""}</div>`}
-    ${miss.length?`<div class="hredo"><b>📌 다음 수업 전까지 마무리할 숙제 ${miss.length}개</b>${miss.map(h=>`<div>${h.status==="part"?"🟡":"❌"} ${esc(h.title)}${h.cmemo?` <span>— ${esc(h.cmemo)}</span>`:""}</div>`).join("")}</div>`:""}
+    ${miss.length?`<div class="hredo"><b>📌 다음 수업 전까지 마무리할 숙제 ${miss.length}개</b>${miss.map(h=>`<div>${h.status==="part"?"🟡":"❌"} ${esc(hwShort(h.title))}${h.cmemo?` <span>— ${esc(h.cmemo)}</span>`:""}</div>`).join("")}</div>`:""}
     ${(()=>{ const hn=((LASTD&&LASTD.hwn)||[]).filter(x=>x.day===day&&x.note); return hn.length?`<div class="hnote"><b>📝 숙제 총평</b>${hn.map(x=>`<p>${esc(x.note).replace(/\n/g,"<br>")}</p>`).join("")}</div>`:""; })()}
     ${todays.map(item).join("")}
     ${hser.length>=2?`<div class="hh">학습일별 숙제 완료율${hprv?` · 지난 학습일보다 ${hcur.p-hprv.p>0?`<span class="up">▲ ${hcur.p-hprv.p}점</span>`:hcur.p-hprv.p<0?`<span class="down">▼ ${hprv.p-hcur.p}점</span>`:"그대로"}`:""}</div>
@@ -576,7 +594,7 @@ function hwBlock(HW, day, TD){
     if(!chk.length) c=`📚 <b>숙제</b> — ${TD} 숙제 ${todays.length}개는 아직 검사 전이에요.`;
     else {
       c=`📚 <b>숙제 ${fmtNR(td)}/${tot} 완료${un?"":` (${pct}%)`}</b>${un?` (${un}개는 아직 검사 전)`:""} — `;
-      if(miss.length) c+=miss.map(h=>`<b>${esc(h.title)}</b>${josa(h.title,"은","는")} ${h.status==="part"?"일부만 했어요":"아직 못 했어요"}${h.cmemo?` (${esc(h.cmemo)})`:""}.`).join(" ")
+      if(miss.length) c+=miss.map(h=>`<b>${esc(hwShort(h.title))}</b>${josa(hwShort(h.title),"은","는")} ${h.status==="part"?"일부만 했어요":"아직 못 했어요"}${h.cmemo?` (${esc(h.cmemo)})`:""}.`).join(" ")
         +` 다음 수업 전까지 <b>${miss.length}개를 마무리</b>할 수 있게 집에서도 한 번 챙겨 주세요.`;
       else c+="숙제를 빠짐없이 해 왔어요 👏 이 성실함이 점수로 이어져요.";
     }
@@ -613,13 +631,6 @@ function cumDelta(CUM, day){
 const arrow=(v,u="점")=>v===null||v===undefined?"":v>0?`<span class="up">▲ ${v}${u}</span>`:v<0?`<span class="down">▼ ${-v}${u}</span>`:`<span style="color:var(--ink-3)">– 그대로</span>`;
 function cumHTML(CUM, day, name){
   const L=CUM.slice(-8); if(L.length<2) return "";
-  const W=320,H=140, xs=i=>L.length===1?W/2:22+i*((W-44)/(L.length-1)), ys=v=>H-18-(v/100)*(H-44);
-  const dash=(k,col)=>{ const pts=L.map((x,i)=>x[k]==null?null:[xs(i),ys(x[k])]).filter(Boolean);
-    return pts.length>1?`<path d="${pts.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`
-      :pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="none" stroke="${col}" stroke-opacity=".6" stroke-width="1.4"/>`).join(""); };
-  const line=(k,col)=>{ const pts=L.map((x,i)=>x[k]===null?null:[xs(i),ys(x[k])]).filter(Boolean);
-    return pts.length?`<path d="${pts.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
-      +L.map((x,i)=>x[k]===null?"":`<circle cx="${xs(i).toFixed(1)}" cy="${ys(x[k]).toFixed(1)}" r="${x.d===day?5:3.4}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`).join(""):""; };
   const rows=L.slice().reverse().map((x,i,arr)=>{ const pv=arr.slice(i+1);
     const pt=pv.find(y=>y.tp!==null), ph=pv.find(y=>y.hp!==null);
     return `<tr${x.d===day?` class="cur"`:""}><td><b>${x.d.slice(5).replace("-",".")}</b>${x.at&&ATT[x.at]?` <span title="${ATT[x.at][1]}">${ATT[x.at][0]}</span>`:""}${x.d===day?` <em>이날</em>`:""}</td>
@@ -627,12 +638,7 @@ function cumHTML(CUM, day, name){
       <td>${x.tp!==null?`<b>${x.tp}%</b> <small>${x.tn}개 · ${esc(x.books.join(", "))}</small> ${arrow(pt?x.tp-pt.tp:null)}${x.tc!=null?`<div class="cv">반평균 ${x.tc}% <span class="${x.tp>=x.tc?"up":"down"}">${x.tp>=x.tc?"▲":"▼"} ${Math.abs(x.tp-x.tc)}점</span></div>`:""}`:`<small>—</small>`}</td></tr>`; }).join("");
   return `<h2 class="s">📈 ${esc(name)} 누적 기록 <span style="font-size:11px;font-weight:600;color:var(--ink-3)">(최근 ${L.length}번 학습일 · 날짜별로 따로 계산)</span></h2>
   <div class="card cum">
-    <div class="lgd2"><span class="h">📚 숙제 완료율</span><span class="t">📝 시험 정답률</span><span style="color:var(--ink-3);font-size:11px">┄ 점선 = 반평균</span></div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="학습일별 숙제 완료율과 시험 정답률">
-      ${[100,50,0].map(v=>`<line x1="20" x2="${W-10}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--grid)"/><text x="0" y="${ys(v)+3}" font-size="8" fill="var(--ink-3)" font-family="Archivo">${v}</text>`).join("")}
-      ${dash("hcls","var(--ok)")}${dash("tc","var(--pri)")}${line("hp","var(--ok)")}${line("tp","var(--pri)")}
-      ${L.map((x,i)=>`<text x="${xs(i).toFixed(1)}" y="${H-3}" font-size="8.5" fill="${x.d===day?"var(--pri)":"var(--ink-3)"}" text-anchor="middle" font-family="Archivo">${x.d.slice(5).replace("-",".")}</text>`).join("")}
-    </svg>
+    ${(()=>{ const nm=String(name).replace(/[A-Za-z0-9]+$/,""), G=[["📝 시험 정답률","tp","tc"],["📚 숙제 완료율","hp","hcls"]].map(([t,k,a])=>{ const g=vsLine(L.map(x=>({d:x.d,p:x[k],a:x[a],cur:x.d===day})),t); return g?`<div class="vst">${t}</div>${g}`:""; }).join(""); return G?`<div class="lgd3"><span class="m">${esc(nm)}</span><span class="a">반평균</span><small>사이가 보라색이면 반평균보다 높고, 주황색이면 낮아요</small></div>${G}`:""; })()}
     <table class="cumt"><thead><tr><th>날짜</th><th>📚 숙제</th><th>📝 시험</th></tr></thead><tbody>${rows}</tbody></table>
     <div style="font-size:10.5px;color:var(--ink-3);margin-top:6px">▲▼ = 바로 전 학습일과 비교 · 각 날짜 점수는 그날 기록만으로 계산 · 반평균 = 같은 날 같은 시험을 본 학생 3명 이상 평균(숙제는 반 전체 완료율)</div>
   </div>`;
@@ -770,7 +776,7 @@ function todoHTML(D, day, HB){
   const HW=D.hw||[], T=[];
   const redo=HW.filter(h=>h.day===day&&(h.status==="part"||h.status==="none")).slice(0,6);   // 그날 숙제만 (지난 숙제 미완은 안 넣음)
   const nd=HW.filter(h=>h.day>day).map(h=>h.day).sort()[0], next=nd?HW.filter(h=>h.day===nd):[];
-  if(redo.length) T.push(`<div class="td redo"><b>📌 마무리할 숙제</b>${redo.map(h=>`<span>${h.status==="part"?"🟡":"❌"} ${esc(h.title)}${h.cmemo?` <small>— ${esc(h.cmemo)}</small>`:""}</span>`).join("")}</div>`);
+  if(redo.length) T.push(`<div class="td redo"><b>📌 마무리할 숙제</b>${redo.map(h=>`<span>${h.status==="part"?"🟡":"❌"} ${esc(hwShort(h.title))}${h.cmemo?` <small>— ${esc(h.cmemo)}</small>`:""}</span>`).join("")}</div>`);
   if(next.length) T.push(`<div class="td"><b>📚 다음 숙제 · ${fmtDate(nd)} 검사</b>${next.map(h=>`<span>${esc(h.title)}${h.memo?` <small>— ${esc(h.memo)}</small>`:""}</span>`).join("")}</div>`);
   const ex=(D.klass||[]).find(k=>k.exam_date&&k.exam_date>=day);
   if(ex){ const n=Math.round((new Date(ex.exam_date+"T00:00:00")-new Date(day+"T00:00:00"))/864e5);
@@ -957,19 +963,22 @@ function dtHTML(D, day){
       <div style="flex:1 1 150px;text-align:center;padding:12px;border-radius:16px;background:var(--pri);color:#fff">
         ${cur.done?`<div style="font-size:12.5px;font-weight:700;opacity:.85">🏆 ${esc(cur.cls)} 석차</div>
         <div class="num" style="font-size:36px;font-weight:900;line-height:1.15">${cur.rank}<span style="font-size:16px">등</span> <span style="font-size:15px;opacity:.85">/ ${cur.n}명</span></div>
+        ${cur.rank/cur.n<=.5?`<div style="font-size:13.5px;font-weight:800">상위 ${topPc(cur.rank,cur.n)}%</div>`:""}
         <div style="font-size:12px;opacity:.9">반 평균 ${cur.avg100!=null?cur.avg100:cur.avg}점 <span style="opacity:.8">(전 영역 본 ${cur.n}명)</span>${dr?` · 지난 회차보다 ${dr>0?dr+"계단 ▲":(-dr)+"계단 ▼"}`:""}</div>`
         :`<div style="font-size:13px;font-weight:700">아직 모든 영역을 안 봐서<br>석차가 없어요</div>`}</div>
     </div>
+    ${cur.done&&cur.avg100!=null?`<div style="margin-top:14px">${vsBox(String(D.student||"").replace(/[A-Za-z0-9]+$/,""),cur.p100,cur.avg100,"점",esc(cur.no))}</div>`:""}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:14px">${PS.map(([p,v])=>{ const V=u&&vrule(u,p,v.c,v.t);
       return `<div style="padding:10px;border-radius:12px;background:var(--surface-2,#f4f3f8)"><div style="font-size:12px;font-weight:700;color:var(--ink-3)">${esc(DT_PN[p]||PNAME[p]||p)}</div>
         <div class="num" style="font-size:22px;font-weight:900">${v.t?Math.round(v.c/v.t*100):0}<span style="font-size:13px">점</span></div>
         <div style="font-size:12px;font-weight:700;color:${v.t-v.c?"var(--bad,#d9534f)":"var(--ok,#2e9e5b)"}">${v.t-v.c?`${Math.round((v.t-v.c)*10)/10}개 틀림`:"다 맞음"} <span style="color:var(--ink-3);font-weight:600">(${v.c}/${v.t})</span></div>
         ${V?`<span class="vd ${V.k}" style="font-size:11px;margin-top:4px;display:inline-block">${V.e} ${V.n}</span>`:""}</div>`; }).join("")}</div>
     ${L.length>1?`<div style="margin-top:16px;font-size:13px;font-weight:800">📈 누적 기록 <span style="font-weight:600;color:var(--ink-3);font-size:11.5px">(${L.length}회${done.length<L.length?` · 전 영역 본 ${done.length}회`:""} · 평균 ${avg100!=null?avg100+"점":"—"} · 100점 만점)</span></div>
+    ${vsLine(done.filter(x=>x.day<=(day||"9")).slice(-8).map(x=>({d:x.day,p:x.p100,a:x.avg100,cur:x===cur})),"데일리테스트 점수와 반평균")}
     <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:13px">
       <tr style="color:var(--ink-3);font-size:11.5px;text-align:left"><th style="padding:5px 4px">회차</th><th>날짜</th><th>총점</th><th>틀린 개수</th><th>반 석차</th><th>반 평균</th></tr>
       ${L.slice().reverse().map(x=>`<tr style="border-top:1px solid var(--line,#eee)${x===cur?";font-weight:800":""}"><td style="padding:6px 4px">${esc(x.no)}</td><td>${esc(x.day.slice(5).replace("-","/"))}</td>
-        <td class="num">${x.done?x.p100+"점":`<small>일부만 응시</small>`}</td><td class="num">${x.done?Math.round((x.max-x.total)*10)/10+"개":"—"}</td><td class="num">${x.done?`${x.rank}등/${x.n}명`:"—"}</td><td class="num">${x.avg100!=null?x.avg100+"점":"—"}</td></tr>`).join("")}
+        <td class="num">${x.done?x.p100+"점":`<small>일부만 응시</small>`}</td><td class="num">${x.done?Math.round((x.max-x.total)*10)/10+"개":"—"}</td><td class="num">${x.done?`${x.rank}등/${x.n}명`:"—"}</td><td class="num">${x.avg100!=null?x.avg100+"점":"—"}${x.done&&x.avg100!=null&&x.p100!==x.avg100?` <small class="${x.p100>x.avg100?"up":"down"}" style="font-weight:800">${x.p100>x.avg100?"▲":"▼"}${Math.abs(x.p100-x.avg100)}</small>`:""}</td></tr>`).join("")}
     </table>`:""}
   </div>`;
 }
@@ -1173,8 +1182,8 @@ async function render(D){
     ${tests.map(p=>`
     <div class="cg">
       <div class="cn"><b>${esc(p.name)}</b><small>${p.c}/${p.t}개 맞힘</small>${p.vd?`<span class="vdt ${p.vd.k}">${p.vd.e} ${p.vd.n}</span>`:""}
-        ${p.d===null?"":`<span class="dt ${p.d>=0?"up":"down"}">반평균보다 ${p.d>=0?"▲ ":"▼ "}${Math.abs(p.d)}점</span>`}</div>
-      <div class="cr"><span class="who">${esc(D.student.replace(/[A-Za-z0-9]+$/,""))}</span><span class="tr"><i class="me ${p.me>=85?"":p.me>=75?"warn":"bad"}" style="width:${Math.max(p.me,3)}%"></i></span><em>${p.me}%</em></div>
+        ${p.d===null?"":`<span class="dt ${p.d>=0?"up":"down"}">반평균보다 ${p.d>=0?"▲ ":"▼ "}${Math.abs(p.d)}점</span>${side3(p.d)}`}</div>
+      <div class="cr"><span class="who">${esc(D.student.replace(/[A-Za-z0-9]+$/,""))}</span><span class="tr"><i class="me" style="width:${Math.max(p.me,3)}%"></i></span><em>${p.me}%</em></div>
       ${p.cls===null?""
         :`<div class="cr"><span class="who">반평균</span><span class="tr"><i class="cl" style="width:${Math.max(p.cls,3)}%"></i></span><em class="c">${p.cls}%</em></div>`}
     </div>`).join("")}
