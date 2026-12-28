@@ -245,7 +245,7 @@ async function moPage(req, res, u) {
       if (isMonthly(e)) page = await grab("monthly");
       const Mo = isMonthly(e) ? await monthlyData(e, sh, m.student) : null, R = e && !Mo ? await reportData(e, sh, m.student, e.cls) : null;
       if (Mo) {
-        title = `${Mo.kid}의 ${Mo.month.mon}월 · 헤이즐쌤의 월말 편지`; desc = `${Mo.title.t} — ${Mo.title.s}`;
+        title = `${Mo.name} · 헤이즐쌤의 ${Mo.month.mon}월 월말 편지`; desc = `[필독] ${Mo.month.mon}월 월말평가 TEST 결과입니다. 반드시 확인해 주세요!`;
         ssr = `<h1>${esc(title)}</h1><p>${esc(desc)}</p><p>${esc(String((Mo.comment && Mo.comment.body) || Mo.template)).replace(/\n/g, "<br>")}</p><h2>월말평가</h2><ul>${Mo.parts.map(p => `<li>${esc(p.k)}: ${p.pct}점 (반 평균 ${p.cls}점)</li>`).join("")}</ul><p>성취도 ${Mo.ach.idx}${Mo.sinc.idx != null ? ` · 성실도 ${Mo.sinc.idx}` : ""}</p>`;
       } else
       if (!R) ssr = "<p>아직 성적표가 없어요.</p>";
@@ -265,7 +265,7 @@ async function moPage(req, res, u) {
   } catch (e) { console.error("[mopage]", e); ssr = "<p>성적표를 불러오지 못했습니다.</p>"; }
   if (!page) page = await grab("mockr");
   if (!page) page = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>헤이즐 쌤 성적표</title></head><body><div id="gate"></div></body></html>`;
-  const og = `https://${host}/${/월말 편지$/.test(title) ? (/의 12월 /.test(title) ? "og-letter-12" : "og-letter") : "og-mo"}.jpg`;
+  const og = `https://${host}/${/월말 편지$/.test(title) ? (/의 12월 월말/.test(title) ? "og-letter-12" : "og-letter") : "og-mo"}.jpg?v=2`;
   if (title) page = page.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">`
     + `<meta property="og:type" content="website"><meta property="og:site_name" content="헤이즐쌤 성적표">`
     + `<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">`
