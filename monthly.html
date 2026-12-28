@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>헤이즐쌤의 월말 편지 · hazel_studylog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Gowun+Batang:wght@400;700&display=swap">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+.js #ssr{display:none}
+/* 컬러 프린터에서 옅은 색이 잘 안 나와서: 흰 바탕 + 진한 원색만 */
+:root{--ink:#111;--sub:#444;--line:#111;--hair:#9a9a9a;--read:#E4002B;--voc:#00843D;--gra:#0047BB;--sin:#D95300;--main:#0047BB}
+*{box-sizing:border-box}
+html,body{margin:0;background:#E9EBEF;color:var(--ink);font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;word-break:keep-all;overflow-wrap:break-word}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ccc;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.bar .sp{flex:1}
+.btn{font:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:9px;border:1px solid #999;background:#fff;color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--main);color:#fff;border-color:var(--main)}.btn:disabled{opacity:.5}
+.msg{max-width:560px;margin:80px auto;text-align:center;font-size:15px;line-height:1.7;padding:0 20px}
+.rep{margin:20px auto 34px;width:210mm;max-width:100%}
+.rep-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:13px}.rep-h b{font-size:15px}
+.tl2{max-width:640px;margin:18px auto 60px;padding:0 14px}.tl2 p{font-size:14px;line-height:1.7;margin:0 0 12px}.tr2{display:flex;align-items:center;gap:8px;background:#fff;border-bottom:1px solid #DDD;padding:12px 14px}.tr2 div{flex:1;min-width:0}.tr2 b{font-size:16px;display:block}.tr2 span{font-size:13px;color:#555}.tr2 .btn{text-decoration:none;white-space:nowrap}
+.serif{font-family:'Gowun Batang','Noto Serif KR',serif}
+h2,h3{margin:0;line-height:1.35}
+.line svg{display:block;width:100%}
+/* ═════ 모바일 월말 편지 (청첩장처럼) ═════ */
+body.mob{background:#F3E4D0}
+.m{--ink:#3A2320;--soft:#7D6A63;--hair:#E6DDD0;--paper:#fff;--glow:#F2A93B;--deep:#8A1C2C;max-width:440px;margin:0 auto;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.7;overflow:hidden;position:relative}
+.m .sf{font-family:'Gowun Batang','Noto Serif KR',serif}
+.m section{padding:76px 26px;position:relative}
+.m .hd{text-align:center;margin-bottom:34px}.m .hd h2{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1.45}.m .hd p{margin:10px 0 0;font-size:14px;color:var(--soft);line-height:1.65}
+.m .tint{background:#FFF7EC}
+.cv{position:relative;height:100vh;height:100svh;min-height:600px;max-height:940px;color:#fff;overflow:hidden;background:linear-gradient(#6E1423 0%,#A8353A 34%,#E0774C 66%,#FBC98A 100%)}
+.cv .tx{position:absolute;left:0;right:0;top:11%;text-align:center;padding:0 24px;z-index:2}
+.cv .w{font-size:15px;letter-spacing:.02em}.cv h1{font-family:'Gowun Batang','Noto Serif KR',serif;font-weight:700;font-size:38px;line-height:1.34;letter-spacing:-.03em;margin:16px 0 14px}.cv .s{font-size:14.5px;line-height:1.7;opacity:.94}
+.cv .bd{position:absolute;left:0;right:0;bottom:0;z-index:1}.cv .bd svg{display:block;width:100%}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.cv .cap{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:13px;color:#7A3B22;z-index:2;padding:0 20px}
+.win{fill:#94502F}.win.l1{fill:#F2B45A}.win.l2{fill:#FFCB66}.win.l3{fill:#FFE39A}
+.anim .win.on{animation:lit .7s both}@keyframes lit{from{fill:#94502F}}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s ease}.rv.vis{opacity:1;transform:none}
+.lt{text-align:center;font-family:'Gowun Batang','Noto Serif KR',serif;font-size:16.5px;line-height:2.15}.lt p{margin:0 0 30px}.lt .to{font-size:19px;font-weight:700;margin-bottom:34px}.lt .sg{font-size:18px;font-weight:700;margin:6px 0 0}
+.nm4{display:grid;grid-template-columns:1fr 1fr;gap:34px 12px;text-align:center}.nm4 b{display:block;font-family:'Gowun Batang','Noto Serif KR',serif;font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.04em}.nm4 b em{font-style:normal;font-size:17px;letter-spacing:0;margin-left:2px}.nm4 span{display:block;font-size:13.5px;color:var(--soft);margin-top:7px}
+/* 달력 */
+.mc{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:6px}.mc .wd{font-size:13px;color:var(--soft);padding-bottom:10px}.mc .wd:first-child{color:#C2413A}
+.mc .dd{height:52px;font-size:15px;position:relative}.mc .dd b{display:flex;width:32px;height:32px;margin:0 auto;border-radius:50%;align-items:center;justify-content:center;font-weight:500}.mc .dd.c b{background:var(--deep);color:#fff;font-weight:700}.mc .dd.lt2 b{border:2px solid var(--deep);font-weight:700}.mc .dd.ab b{border:1.5px dashed #C2413A;color:#C2413A;font-weight:700}.mc .dd.ex b{background:var(--glow);color:#1B2A47;font-weight:900}
+.mc i{display:flex;justify-content:center;gap:4px;margin-top:5px;height:7px}.mc u{width:7px;height:7px;border-radius:50%;border:1.6px solid #D95300}.mc u.f{background:#D95300}.mc u.h{background:linear-gradient(0deg,#D95300 50%,#fff 50%)}.mc u.a{border-color:#00843D;background:#00843D;border-radius:2px;transform:rotate(45deg) scale(.86)}
+.lg2{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-size:13px;color:var(--soft);margin-top:20px}.lg2 span{display:inline-flex;gap:6px;align-items:center}.lg2 b{width:13px;height:13px;border-radius:50%;background:var(--deep)}.lg2 b.o{background:none;border:2px solid var(--deep)}.lg2 b.x{background:none;border:1.5px dashed #C2413A}.lg2 b.g{background:var(--glow)}.lg2 u{width:9px;height:9px;border-radius:50%;background:#D95300}.lg2 u.a{background:#00843D;border-radius:2px;transform:rotate(45deg) scale(.9)}
+/* 고리 */
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rg>div{text-align:center}.rg svg{width:100%;max-width:164px}.rg .c{transition:stroke-dashoffset 1.5s cubic-bezier(.2,.7,.2,1)}.rg h3{font-size:17px;font-weight:700;margin:6px 0 2px}.rg p{margin:0;font-size:13.5px;color:var(--soft);line-height:1.6}.rg p b{color:var(--ink)}
+.kv{margin:28px 0 0;border-top:1px solid var(--ink)}.kv div{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);font-size:14.5px}.kv span{color:var(--soft)}.kv b{text-align:right}
+.how{font-size:12.5px;color:var(--soft);line-height:1.65;margin:16px 0 0}
+/* 총점 */
+.m .big{text-align:center}.big .v{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:82px;font-weight:700;line-height:1;letter-spacing:-.05em}.big .v em{font-style:normal;font-size:23px;letter-spacing:0;margin-left:3px}
+.fx{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}.fx div{padding:14px 4px 13px;text-align:center;border-left:1px solid var(--hair)}.fx div:first-child{border:0}.fx small{display:block;font-size:12.5px;color:var(--soft)}.fx b{font-size:20px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.fx b em{font-style:normal;font-size:13px;font-weight:500}
+.pos{margin-top:26px}.pos svg{width:100%;display:block;overflow:visible}
+.up{color:#00713A}.dn{color:#C62828}
+/* 영역 */
+.ar{border-top:3px solid var(--c)}.ar .hd h2{color:var(--c)}
+.ar .big .v{color:var(--c);font-size:72px}.ar .say{text-align:center;font-family:'Gowun Batang','Noto Serif KR',serif;font-size:16.5px;line-height:1.85;margin:26px 0 30px}
+.tp{border-top:1px solid var(--ink)}.tp details{border-bottom:1px solid var(--hair)}.tp summary{list-style:none;cursor:pointer;padding:15px 0 14px;display:block}.tp summary::-webkit-details-marker{display:none}
+.tp .a{display:flex;align-items:baseline;gap:8px}.tp .a b{font-size:16px;font-weight:700}.tp .a .p{margin-left:auto;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}.tp .a .p em{font-style:normal;font-size:13px;font-weight:700}
+.tp .a .ch{flex:none;width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translate(-3px,-1px);transition:transform .25s}.tp details[open] .ch{transform:rotate(-135deg) translate(-2px,-1px)}
+.tp .bx{position:relative;height:10px;background:#EFE6DA;border-radius:5px;margin:9px 0 8px}.tp .bx i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--c)}.tp .bx u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1.5px #fff}
+.tp .f{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13.5px;color:var(--soft)}.tp .f b{font-weight:700}
+.its{padding:4px 0 18px;display:grid;gap:8px}.it{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;font-size:14px;line-height:1.55;align-items:start}.it .ox{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;border:2px solid var(--c);color:var(--c)}.it.o .ox{background:var(--c);color:#fff}.it small{display:block;overflow-wrap:anywhere;font-size:13px;color:var(--soft);line-height:1.55}.it .rt{font-size:12.5px;color:var(--soft);white-space:nowrap}
+.un2 .lv{font-size:12.5px;font-weight:700;border:1.5px solid;border-radius:20px;padding:1px 9px;line-height:1.5}
+.cmp{margin-top:34px;padding:24px 20px;background:#fff;border-radius:16px;text-align:center}.cmp h3{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:19px;line-height:1.5;margin:0 0 6px}.cmp p{margin:0;font-size:14px;color:var(--soft)}.cmp .tw{display:grid;grid-template-columns:1fr 1fr;margin:0 0 18px}.cmp .tw b{display:block;font-size:34px;font-weight:900;line-height:1.2;color:var(--gra)}.cmp .tw span{font-size:13px;color:var(--soft)}
+/* 빛난 문항 */
+.ngt{background:linear-gradient(#6E1423,#93293A);color:#fff}.ngt .hd p{color:#FFE3D0}.st3{display:grid;gap:24px}.st3 div{text-align:center}.st3 b{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:30px;line-height:1.3;color:#FFD98A;display:block}.st3 span{font-size:14.5px;line-height:1.7;display:block}
+.ls{border-top:1px solid var(--ink)}.ls div{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--hair);font-size:14.5px}.ls div b{flex:none;width:48px}.ls div span{margin-left:auto;color:var(--soft);font-size:13px;white-space:nowrap}
+.tb2{width:100%;border-collapse:collapse;font-size:14px;margin-top:22px;font-variant-numeric:tabular-nums}.tb2 th{font-size:12.5px;font-weight:500;color:var(--soft);padding:0 2px 8px;border-bottom:1px solid var(--ink);text-align:right}.tb2 td{padding:10px 2px;border-bottom:1px solid var(--hair);text-align:right}.tb2 th:first-child,.tb2 td:first-child{text-align:left}.tb2 td b{font-weight:900}
+.pl{counter-reset:p;display:grid;gap:30px}.pl div{text-align:center}.pl small{font-size:13.5px;font-weight:700;color:var(--c)}.pl b{display:block;font-family:'Gowun Batang','Noto Serif KR',serif;font-size:20px;line-height:1.5;margin:3px 0 6px}.pl p{margin:0;font-size:14.5px;color:var(--soft)}
+.tk{text-align:center}.tk .q{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:24px;font-weight:700;line-height:1.65;margin:0 0 20px}.tk p{margin:0;font-size:14.5px;color:var(--soft)}
+.en{text-align:center;color:#fff;background:linear-gradient(#93293A,#6E1423)}.en p{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:18px;line-height:2;margin:0 0 34px}.en button,.en select{font:inherit;font-size:15px;font-weight:700;border:1.5px solid #fff;background:none;color:#fff;border-radius:30px;padding:12px 26px;margin:4px;cursor:pointer}.en select option{color:#111}.en small{display:block;margin-top:30px;font-size:12px;line-height:1.7;color:#FFE3D0}
+@media (max-height:720px){.cv .tx{top:6%}.cv h1{font-size:33px;margin:10px 0 8px}.cv .bd{width:86%;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.anim .win.on{animation:none}.rg .c{transition:none}}
+.bdg{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;padding:1px 9px;border-radius:20px;border:1.5px solid;white-space:nowrap}.bdg.hi{background:#00713A;border-color:#00713A;color:#fff}.bdg.lo{background:#fff;border-color:#C62828;color:#C62828}.bdg.eq{background:#fff;border-color:#444;color:#444}
+.dist{display:block;width:100%;overflow:visible}.m .bw{margin-top:14px}.m .bw .bdg{font-size:15px;padding:3px 16px}
+.fx.x2{grid-template-columns:1fr 1fr}.fx.x2 div:nth-child(3){border-left:0}.fx.x2 div:nth-child(n+3){border-top:1px solid var(--hair)}.fx.x2 b{font-size:25px}
+.m .mh{font-family:'Gowun Batang','Noto Serif KR',serif;font-size:19px;text-align:center;margin:46px 0 14px}.m .mhs{text-align:center;font-size:13.5px;color:var(--soft);margin:-8px 0 0}.m .vd2{font-size:15.5px;line-height:1.9;text-align:center;margin:20px 0 0;text-wrap:balance}
+.p3{border-top:1px solid var(--ink)}.p3>div{padding:17px 0 15px;border-bottom:1px solid var(--hair)}.p3 .a{display:flex;align-items:center;gap:9px}.p3 .a b{font-size:17px;color:var(--c)}.p3 strong{margin-left:auto;font-size:27px;font-weight:900;line-height:1.2;letter-spacing:-.03em}.p3 strong em{font-style:normal;font-size:14px;margin-left:1px}.p3 p{margin:5px 0 0;font-size:14px;color:var(--soft);line-height:1.75}.p3 p b{color:var(--ink)}.p3 p .up{color:#00713A}.p3 p .dn{color:#C62828}
+</style>
+</head>
+<body>
+<article id="ssr"></article>
+<div id="gate" class="msg">불러오는 중…</div>
+<div id="app" hidden></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QS=new URLSearchParams(location.search), TOKEN=(location.pathname.match(/\/mo\/([^/?#]+)/)||[])[1]||QS.get("t")||"";
+const PIN=(()=>{try{return localStorage.getItem("naesinfit.pin")||sessionStorage.getItem("naesinfit.pin")||""}catch(e){return ""}})();
+const COL={"듣기·독해":"var(--read)","어휘":"var(--voc)","어법":"var(--gra)"};
+const bat=s=>{ const c=String(s).charCodeAt(String(s).length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0; };
+const n0=v=>Number(v||0).toLocaleString("ko-KR"), md=d=>{ const [,m,x]=d.split("-"); return `${+m}월 ${+x}일`; };
+const short=u=>String(u).replace(/^UNIT 0?\d+\s*/,"");
+const gapT=(g,u)=>g==null?"-":Math.abs(g)<.05?"반 평균과 같음":`<b class="${g>0?"up":"dn"}">반 평균 대비 ${g>0?"+":"−"}${Math.abs(g)}${u||"점"}</b>`, gapS=g=>g==null?"-":`${g>0?"+":g<0?"−":""}${Math.abs(g)}`;
+const rkT=(R,o)=>R.showRank&&o&&o.rank?`${o.rank}등<em>/${o.of}명</em>`:"";
+/* 달력 건물: 창문 하나가 하루. 출석·숙제·공부 기록이 쌓일수록 밝게 켜짐. ground=true면 눈 쌓인 땅·나무까지 */
+function levels(R){ const D=R.month.days; return d=>{ const o=D[`${R.month.m}-${String(d).padStart(2,"0")}`]; if(!o) return 0; const v=(o.a==="on"?1:o.a==="late"?.6:0)+(o.h!=null?o.h/100:0)+(o.s?1:0); return v<=0?0:v<=1?1:v<2.4?2:3; }; }
+function building(R,ground){
+  const [y,mo]=R.month.m.split("-").map(Number), n=new Date(y,mo,0).getDate(), f=new Date(y,mo-1,1).getDay(), rows=Math.ceil((f+n)/7), lv=levels(R), xm=mo===12, snow=xm||mo<=2, W=390, cw=30, ch=36, bw=7*cw+26, bx=(W-bw)/2, top=92, bh=rows*ch+66, g=top+bh, H=g+(ground?74:6), cx=W/2, U="b"+(building.k=(building.k||0)+1);
+  const white="#FFF9EF", brick="#A63A2C", trim="#FFE9C7", dark="#6B2119", B=["#FFD166","#3E8E5A","#FFF3D6","#E4572E"];
+  let w="", k=0;
+  for(let d=1;d<=n;d++){ const c=(f+d-1)%7, r=Math.floor((f+d-1)/7), x=bx+13+c*cw+4, yy=top+20+r*ch, l=lv(d);
+    w+=`${l>1?`<rect x="${x-5}" y="${yy-5}" width="32" height="35" rx="8" fill="#FFD27A" opacity="${l>2?.34:.2}"/>`:""}<rect x="${x-1.6}" y="${yy-1.6}" width="25.2" height="28.2" rx="3" fill="${trim}"/><rect class="win${l?` on l${l}`:""}" ${l?`style="animation-delay:${(.5+k++*.11).toFixed(2)}s"`:""} x="${x}" y="${yy}" width="22" height="25" rx="1.6"/><path d="M${x+11} ${yy}v12M${x} ${yy+11.4}h22" stroke="${trim}" stroke-width="1.5"/>${snow?`<path d="M${x-3} ${yy+28.4}q0-3.4 4-3.2q5-2 10 0q5-1.6 10 0q4-.2 4 3.2z" fill="${white}"/>`:`<rect x="${x-3}" y="${yy+25.6}" width="28" height="3" rx="1.5" fill="${trim}"/>`}<text x="${x+11}" y="${yy+21.6}" font-size="8.6" text-anchor="middle" fill="${l?"#5A2A08":"#F3C9A8"}" font-weight="700">${d}</text>`; }
+  /* 벽돌 결 */
+  let br=""; for(let r=0;r*11<bh-8;r++) for(let c=0;c<5;c++) if((r*3+c*5)%4===0) br+=`<rect x="${bx+8+((c*53+r*29)%(bw-26))}" y="${top+8+r*11}" width="13" height="4.6" rx="1.4" fill="#8E2E22"/>`;
+  /* 전구 줄 */
+  const bulbs=[]; let wire=`M${bx-6} ${top+9}`; const sg=5, sw=(bw+12)/sg; for(let q=0;q<sg;q++){ const a=bx-6+q*sw; wire+=`Q${a+sw/2} ${top+24} ${a+sw} ${top+9}`; for(const t of [.2,.5,.8]) bulbs.push([a+sw*t, top+9+2*t*(1-t)*15]); }
+  const lights=xm?`<path d="${wire}" fill="none" stroke="#3B1510" stroke-width="1.1"/>${bulbs.map(([x,yy],q)=>`<circle cx="${x.toFixed(1)}" cy="${(yy+3).toFixed(1)}" r="6" fill="${B[q%4]}" opacity=".3"/><circle cx="${x.toFixed(1)}" cy="${(yy+3).toFixed(1)}" r="3" fill="${B[q%4]}"/>`).join("")}`:"";
+  const wreath=(x,yy,r)=>`<circle cx="${x}" cy="${yy}" r="${r}" fill="none" stroke="#2F6B45" stroke-width="${r*.62}"/><circle cx="${x}" cy="${yy}" r="${r}" fill="none" stroke="#4E9163" stroke-width="${r*.22}" stroke-dasharray="2.4 3"/>${[0,1,2,3,4].map(q=>{const a=q*1.257-.3;return `<circle cx="${(x+r*Math.cos(a)).toFixed(1)}" cy="${(yy+r*Math.sin(a)).toFixed(1)}" r="${r*.17}" fill="#FFD166"/>`;}).join("")}<path d="M${x} ${yy+r}l${-r*.62} ${-r*.36}v${r*.76}zM${x} ${yy+r}l${r*.62} ${-r*.36}v${r*.76}z" fill="#D7263D"/><circle cx="${x}" cy="${yy+r}" r="${r*.17}" fill="#A81529"/>`;
+  /* 트리: 층마다 둥근 가지, 장식은 12월만 */
+  const tree=(x,b,z,deco)=>`<g transform="translate(${x} ${b}) scale(${z})"><rect x="-6" y="-16" width="12" height="17" rx="2" fill="#7A4326"/><path d="M0-62Q18-34 42-20Q46-14 38-12Q0-2-38-12Q-46-14-42-20Q-18-34 0-62Z" fill="#2B6442"/><path d="M0-92Q14-66 33-52Q37-46 30-44Q0-36-30-44Q-37-46-33-52Q-14-66 0-92Z" fill="#34774E"/><path d="M0-122Q10-98 24-84Q28-78 21-76Q0-70-21-76Q-28-78-24-84Q-10-98 0-122Z" fill="#3E8A5B"/>${snow?`<path d="M0-122Q6-106 14-96Q7-99 3-94Q-3-100-7-94Q-10-97-14-96Q-6-106 0-122Z" fill="${white}"/><path d="M-41-20Q-30-27-26-31Q-24-22-17-25Q-13-17-6-22Q0-14 7-21Q14-15 18-24Q24-20 27-31Q32-26 41-20Q46-14 38-12Q0-2-38-12Q-46-14-41-20Z" fill="${white}" opacity=".0"/>`:""}${deco?`<path d="M-22-80Q0-68 23-82M-31-48Q0-32 32-50M-40-16Q0 0 40-17" fill="none" stroke="#FFE3A3" stroke-width="2" stroke-linecap="round" stroke-dasharray=".1 6"/>${[[-9,-86,3],[9,-79,1],[-18,-56,0],[2,-50,3],[19,-58,2],[-27,-24,2],[-9,-30,0],[10,-20,3],[27,-25,0],[-1,-68,0]].map(([a,c,q])=>`<circle cx="${a}" cy="${c}" r="3.7" fill="${B[q]==="#3E8E5A"?"#F7A8A0":B[q]}"/><circle cx="${a-1.2}" cy="${c-1.3}" r="1" fill="#fff" opacity=".8"/>`).join("")}<circle cx="0" cy="-124" r="15" fill="#FFD166" opacity=".28"/><path d="M0-136l3.6 7.6 8.3 1-6.1 5.7 1.6 8.2L0-117.6l-7.400 4.100 1.600-8.200-6.100-5.700 8.300-1z" fill="#FFD166"/>`:""}</g>`;
+  const gift=(x,b,a,h,c,r)=>`<rect x="${x}" y="${b-h}" width="${a}" height="${h}" rx="2" fill="${c}"/><rect x="${x+a/2-2}" y="${b-h}" width="4" height="${h}" fill="${r}"/><path d="M${x+a/2} ${b-h}q-9-9-10-2q1 4 10 2q9 2 10-2q-1-7-10 2z" fill="${r}"/>`;
+  const ry=top-60, ch0=bx+bw-58;
+  return `<svg viewBox="0 0 ${W} ${H}" style="overflow:visible" role="img" aria-label="${R.month.mon}월 달력 집"><defs><radialGradient id="${U}a"><stop offset="0" stop-color="#FFE0A0" stop-opacity=".75"/><stop offset="1" stop-color="#FFE0A0" stop-opacity="0"/></radialGradient><linearGradient id="${U}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD88A"/><stop offset="1" stop-color="#FFD88A" stop-opacity="0"/></linearGradient></defs>
+    <ellipse cx="${cx}" cy="${top+bh*.5}" rx="${W*.62}" ry="${bh*.78}" fill="url(#${U}a)"/>
+    <g fill="#FFF3E0" opacity=".5"><circle cx="${ch0+13}" cy="${top-68}" r="6"/><circle cx="${ch0+20}" cy="${top-81}" r="8"/><circle cx="${ch0+31}" cy="${top-97}" r="10.500"/></g>
+    <rect x="${ch0}" y="${top-54}" width="25" height="46" fill="#8E2E22"/><rect x="${ch0-3}" y="${top-58}" width="31" height="8" rx="4" fill="${snow?white:trim}"/>
+    <path d="M${bx-2} ${top+4}L${cx} ${ry}L${bx+bw+2} ${top+4}Z" fill="#8E2E22"/><rect x="${bx}" y="${top}" width="${bw}" height="${bh}" fill="${brick}"/>${br}
+    <path d="M${bx-16} ${top+7}Q${bx-20} ${top-3} ${bx-9} ${top-8}L${cx-9} ${ry-8}Q${cx} ${ry-14} ${cx+9} ${ry-8}L${bx+bw+9} ${top-8}Q${bx+bw+20} ${top-3} ${bx+bw+16} ${top+7}Q${bx+bw+4} ${top+11} ${bx+bw-8} ${top+3}L${cx} ${ry+13}L${bx+8} ${top+3}Q${bx-4} ${top+11} ${bx-16} ${top+7}Z" fill="${snow?white:"#7A3B22"}"/>
+    <circle cx="${cx}" cy="${top-20}" r="13.500" fill="#FFD98A"/><path d="M${cx} ${top-33.5}v27M${cx-13.5} ${top-20}h27" stroke="${trim}" stroke-width="2"/><circle cx="${cx}" cy="${top-20}" r="13.500" fill="none" stroke="${trim}" stroke-width="3"/>
+    <rect x="${bx}" y="${top+4}" width="${bw}" height="4" fill="${trim}"/>${lights}${w}
+    <path d="M${cx-19} ${g}v-25a19 19 0 0 1 38 0v25z" fill="${trim}"/><path d="M${cx-15} ${g}v-24a15 15 0 0 1 30 0v24z" fill="#2F6B45"/>${xm?wreath(cx,g-22,7.4):`<rect x="${cx-7}" y="${g-31}" width="14" height="12" rx="2" fill="#FFD98A"/>`}<circle cx="${cx+10}" cy="${g-9}" r="1.700" fill="#FFD166"/>
+    ${[-1,1].map(q=>`<rect x="${cx+q*29-3.500}" y="${g-31}" width="7" height="10" rx="2" fill="#FFD98A" stroke="${dark}" stroke-width="1.400"/><circle cx="${cx+q*29}" cy="${g-26}" r="11" fill="#FFD98A" opacity=".3"/>`).join("")}
+    ${ground?`<path d="M-900 ${g+12}L-40 ${g+6}Q${W*.22} ${g-9} ${W*.5} ${g}T${W+40} ${g-1}L${W+900} ${g+10}V${H+2}H-900Z" fill="${snow?"#FFF5E6":"#D9C79A"}"/><path d="M${cx-15} ${g}Q${cx-10} ${g+36} ${cx-46} ${H}H${cx+46}Q${cx+10} ${g+36} ${cx+15} ${g}Z" fill="url(#${U}d)"/>
+      ${tree(45,g+22,1.06,xm)}${tree(W-37,g+16,.86,false)}${tree(W-68,g+12,.5,false)}${xm?`${gift(68,g+28,22,17,"#C8283A","#FFE3A3")}${gift(90,g+30,16,12,"#F2B544","#A81529")}${gift(2,g+31,18,14,"#3E8A5B","#FFF3D6")}`:""}`:""}</svg>`;
+}
+function lineChart(R){
+  const T=R.month.dts; if(T.length<2) return ""; const P=PHONE, W=P?360:680, H=P?210:215, x0=P?26:30, x1=W-(P?16:20), y0=24, y1=H-28, X=i=>x0+(x1-x0)*i/(T.length-1), Y=v=>y1-(y1-y0)*v/100;
+  const pl=(k)=>T.map((t,i)=>t[k]==null?null:`${X(i).toFixed(1)},${Y(t[k]).toFixed(1)}`).filter(Boolean).join(" ");
+  return `<div class="line"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="데일리테스트 점수">${[0,50,100].map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#9a9a9a" stroke-width=".7"/><text x="${x0-5}" y="${Y(v)+3.5}" font-size="10" text-anchor="end" fill="#444">${v}</text>`).join("")}
+    <polyline points="${pl("avg")}" fill="none" stroke="#111" stroke-width="1.6" stroke-dasharray="5 4"/><polyline points="${pl("p")}" fill="none" stroke="#0047BB" stroke-width="3.2" stroke-linejoin="round"/>
+    ${T.map((t,i)=>`<circle cx="${X(i)}" cy="${Y(t.p)}" r="4.6" fill="#0047BB" stroke="#fff" stroke-width="1.6"/><text x="${X(i)}" y="${Y(t.p)+(t.p<(t.avg??0)?18:-10)}" font-size="12" font-weight="900" text-anchor="middle" fill="#0047BB" stroke="#fff" stroke-width="3" paint-order="stroke">${t.p}</text><text x="${X(i)}" y="${H-10}" font-size="10.5" text-anchor="middle" fill="#111">${+t.day.slice(5,7)}.${+t.day.slice(8)}</text>`).join("")}</svg></div>`;
+}
+/* ── 등수·상위 %·평균 이상/이하: 전체와 영역이 같은 모양 ── */
+const topP=(r,n)=>Math.max(1,Math.round(r/n*100)), whole=R=>({k:"전체",pct:R.mean,cls:R.clsMean,gap:Math.round((R.mean-R.clsMean)*10)/10,rank:R.rank,tie:R.dist.filter(v=>Math.abs(v-R.mean)<1e-9).length>1,of:R.n,top:R.top,dist:R.dist});
+const side=g=>g==null?"":Math.abs(g)<.05?"평균과 같음":g>0?"평균 이상":"평균 이하", sc=g=>g==null||Math.abs(g)<.05?"eq":g>0?"hi":"lo", badge=g=>g==null?"":`<span class="bdg ${sc(g)}">${side(g)}</span>`;
+const abv=o=>o.dist.filter(v=>v>o.pct+1e-9).length, blw=o=>o.dist.filter(v=>v<o.pct-1e-9).length;
+const verdict=(R,o)=>`${Math.abs(o.gap)<.05?"반 평균과 같은 점수입니다.":`반 평균보다 <b>${Math.abs(o.gap)}점 ${o.gap>0?"높아":"낮아"} ${side(o.gap)}</b>입니다.`}${R.showRank?` ${o.of}명 중 <b>${o.tie?"공동 ":""}${o.rank}등, 상위 ${topP(o.rank,o.of)}%</b>입니다. ${esc(R.kid)}보다 점수가 높은 학생은 ${abv(o)}명, 낮은 학생은 ${blw(o)}명${o.tie?`, 같은 학생은 ${o.of-abv(o)-blw(o)-1}명`:""}입니다.`:""}`;
+/* 점수 분포: 네모 하나가 학생 한 명(이름 없음). 아래 띠는 반 평균을 기준으로 이하/이상 */
+function distSVG(R,o,col,W=360,bh0=13){
+  const x0=12,x1=W-12,X=v=>x0+(x1-x0)*v/100,bw=(x1-x0)/10,B=v=>Math.min(9,Math.floor(v/10)),C=Array(10).fill(0); o.dist.forEach(v=>C[B(v)]++);
+  const mx=Math.max(3,...C),bh=Math.min(bh0,bh0*7/mx),base=mx*bh+46,me=B(o.pct); let g="";
+  C.forEach((n,i)=>{ for(let k=0;k<n;k++){ const m=i===me&&k===n-1; g+=`<rect x="${(x0+i*bw+3).toFixed(1)}" y="${(base-(k+1)*bh+1).toFixed(1)}" width="${(bw-6).toFixed(1)}" height="${(bh-2).toFixed(1)}" rx="2" fill="${m?col:"#8794AD"}"/>`; } });
+  const mt=base-C[me]*bh-7,ax=X(o.cls),lx=Math.max(38,Math.min(W-38,ax)),cx=x0+(me+.5)*bw,hw=(R.kid.length*14+String(o.pct).length*8+10)/2,mxx=Math.max(34,Math.min(W-34,Math.abs(cx-ax)<hw?ax+(o.gap>=0?hw:-hw):cx)),by=base+22,lo=o.gap<-.05,hi=o.gap>.05;
+  const band=(a,b,on,t)=>`<rect x="${a}" y="${by}" width="${Math.max(0,b-a)}" height="22" fill="${on?col:"#fff"}" stroke="${on?col:"#8794AD"}" stroke-width="1.2"/>${b-a>54?`<text x="${(a+b)/2}" y="${by+15.4}" text-anchor="middle" font-size="12" font-weight="${on?900:500}" fill="${on?"#fff":"#4A566E"}">${t}</text>`:""}`;
+  return `<svg class="dist" viewBox="0 0 ${W} ${by+25}" role="img" aria-label="반 점수 분포">${g}<line x1="${x0}" x2="${x1}" y1="${base}" y2="${base}" stroke="#3A2320" stroke-width="1.3"/>${[0,20,40,60,80,100].map(v=>`<text x="${X(v)}" y="${base+14}" text-anchor="middle" font-size="10.5" fill="#4A566E">${v}</text>`).join("")}
+    <line x1="${ax}" x2="${ax}" y1="16" y2="${base}" stroke="#3A2320" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${lx}" y="11" text-anchor="middle" font-size="12" font-weight="700" fill="#3A2320">반 평균 ${o.cls}</text>
+    ${band(x0,ax,lo,"평균 이하")}${band(ax,x1,hi,"평균 이상")}<text x="${mxx}" y="${mt}" text-anchor="middle" font-size="14" font-weight="900" fill="${col}" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(R.kid)} ${o.pct}</text></svg>`;
+}
+/* 난이도: 반 정답률로 나눔 */
+function levelsOf(items){ return [["쉬운 문항","반 70% 이상 정답",x=>x>=70],["보통 문항","반 40~69% 정답",x=>x>=40&&x<70],["어려운 문항","반 40% 미만 정답",x=>x<40]].map(([k,s,f])=>{ const L=items.filter(x=>x.rate!=null&&f(x.rate)); if(!L.length) return null; const ok=L.filter(x=>x.ok).length,pct=Math.round(ok/L.length*1000)/10,cls=Math.round(L.reduce((a,x)=>a+x.rate,0)/L.length*10)/10; return {k,s,n:L.length,ok,pct,cls,gap:Math.round((pct-cls)*10)/10}; }).filter(Boolean); }
+const typesOf=(R,k)=>k==="어법"?R.units.map(u=>({...u,k:short(u.u)})):k==="어휘"?R.vocab:R.read, itemsOf=(R,k)=>typesOf(R,k).flatMap(t=>t.items.map(x=>({...x,t:t.k}))).sort((a,b)=>a.n-b.n);
+const missed=(R,k,n)=>itemsOf(R,k).filter(x=>!x.ok).sort((a,b)=>b.rate-a.rate).slice(0,n), tyName={"듣기·독해":"유형별","어휘":"교재 범위별","어법":"단원별"};
+const upDown=L=>{ const u=L.filter(x=>x.gap>=.05),d=L.filter(x=>x.gap<=-.05); return `${L.length}개 중 평균 이상 ${u.length}개, 평균 이하 ${d.length}개`; };
+const lineW=x=>x.q&&x.q.length<22?x.q:x.o?`${x.t}`:x.k;
+const gd=g=>`<td class="${g>0?"up":g<0?"dn":""}">${gapS(g)}</td>`;
+/* ═════ 모바일 월말 편지 ═════ */
+const C6={"듣기·독해":"#C8102E","어휘":"#00713A","어법":"#0A47B0"};
+function ring(v,c,col){ const r=52,L=2*Math.PI*r,a=c==null?null:(c/100*360-90)*Math.PI/180; return `<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${r}" fill="none" stroke="#F0E4D4" stroke-width="10"/><circle class="c" cx="66" cy="66" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="${v>0?"round":"butt"}" stroke-dasharray="${L}" stroke-dashoffset="${L}" data-o="${L*(1-(v||0)/100)}" transform="rotate(-90 66 66)"/>${a==null?"":`<line x1="${66+45*Math.cos(a)}" y1="${66+45*Math.sin(a)}" x2="${66+59*Math.cos(a)}" y2="${66+59*Math.sin(a)}" stroke="#3A2320" stroke-width="3.4" stroke-linecap="round"/>`}<text x="66" y="77" text-anchor="middle" font-size="33" font-weight="900" fill="#3A2320" letter-spacing="-1.4">${v==null?"–":v}</text></svg>`; }
+const itemRow=(x,col)=>`<div class="it${x.ok?" o":""}"><span class="ox">${x.ok?"○":"×"}</span><div><b>${esc(x.n)}번</b> ${esc(x.q||(x.o==="same"?"배운 문제":x.o==="var"?"새 문장":x.k))}${!x.ok&&x.e?`<small>${esc(x.e.replace(x.q+" = ","").replace(/^옳음\. /,"옳은 문장: ").replace(/\)·/g,"), "))}</small>`:!x.ok?`<small>${x.mark?`고른 답 ${esc(x.mark)}, 정답 ${esc(x.a)}`:`비워 둠, 정답 ${esc(x.a)}`}</small>`:""}</div><span class="rt">반 ${x.rate}%</span></div>`;
+function typeRow(R,k,o,col,extra){ return `<details><summary><div class="a"><b>${esc(k)}</b>${badge(o.gap)}<span class="p">${Math.round(o.pct)}<em>%</em></span><span class="ch"></span></div><div class="bx"><i style="width:${o.pct}%"></i>${o.cls==null?"":`<u style="left:${o.cls}%"></u>`}</div>
+  <div class="f"><span>${o.n}문항 중 ${o.ok}개</span><span>${gapT(o.gap,"%p")}</span>${R.showRank&&o.rank?`<span>${o.tie?"공동 ":""}${o.rank}등 / ${o.of}명 (상위 ${topP(o.rank,o.of)}%)</span>`:""}</div></summary><div class="its">${o.items.map(x=>itemRow(x,col)).join("")}</div></details>`; }
+const six=(R,o)=>`<div class="fx x2 rv">${R.showRank?`<div><small>반 등수${o.tie?" (공동)":""}</small><b>${o.rank}등<em>/${o.of}명</em></b></div><div><small>상위</small><b>${topP(o.rank,o.of)}%</b></div>`:`<div><small>반 최고</small><b>${o.top}</b></div><div><small>평균 기준</small><b>${side(o.gap)}</b></div>`}<div><small>반 평균</small><b>${o.cls}</b></div><div><small>반 평균보다</small><b class="${o.gap>0?"up":o.gap<0?"dn":""}">${gapS(o.gap)}</b></div></div>`;
+function area(R,k,i){
+  const p=R.parts.find(x=>x.k===k); if(!p) return ""; const col=C6[k], T=typesOf(R,k), V=levelsOf(itemsOf(R,k)), W=missed(R,k,6), P=R.plan.find(x=>x.c===k);
+  return `<section class="ar" style="--c:${col}"><div class="hd rv"><h2>${esc(k)}</h2><p>${k==="듣기·독해"&&R.exam.readNote?esc(R.exam.readNote):k==="어휘"?"『어휘를 봄』에서 외운 단어입니다":k==="어법"?"『어법을 봄』 여섯 단원을 하나씩 나눠 물었습니다":""}</p></div>
+  <div class="big rv"><div class="v">${p.pct}<em>점</em></div><div class="bw">${badge(p.gap)}</div></div>${six(R,p)}
+  <h3 class="mh rv">반 점수 분포</h3><div class="rv">${distSVG(R,p,col)}</div><p class="vd2 rv">${verdict(R,p)}</p>
+  <h3 class="mh rv">${tyName[k]} 평균 기준</h3><p class="mhs rv">${upDown(T)}</p><table class="tb2 rv" style="margin-top:12px"><tr><th>${k==="어법"?"단원":k==="어휘"?"범위":"유형"}</th><th>정답률</th><th>반</th><th>차이</th>${R.showRank?"<th>등수</th>":""}</tr>${T.map(t=>`<tr><td>${esc(t.k)}</td><td><b>${Math.round(t.pct)}%</b></td><td>${Math.round(t.cls)}%</td>${gd(t.gap)}${R.showRank?`<td>${t.rank}/${t.of}</td>`:""}</tr>`).join("")}</table></section>
+  <section class="tint ar2" style="--c:${col}"><div class="hd rv"><h2>${esc(k)}, 더 자세히</h2>${R.notes[k]?`<p>${esc(R.notes[k]).replace(/\. /g,".<br>")}</p>`:""}</div>
+  <div class="tp rv">${T.map(o=>typeRow(R,o.k,o,col)).join("")}</div><p class="how">누르면 문항마다 맞았는지, 왜 틀렸는지 볼 수 있습니다. 막대의 세로선이 반 평균입니다.</p>
+  ${V.length?`<h3 class="mh rv">난이도별 정답률</h3><table class="tb2 rv" style="margin-top:12px"><tr><th>반 정답률로 나눔</th><th>맞힘</th><th>정답률</th><th>반</th><th>차이</th></tr>${V.map(t=>`<tr><td>${t.k}</td><td>${t.ok}/${t.n}</td><td><b>${Math.round(t.pct)}%</b></td><td>${Math.round(t.cls)}%</td>${gd(t.gap)}</tr>`).join("")}</table>`:""}
+  ${k==="어법"&&R.origin?`<div class="cmp rv"><div class="tw"><div><b>${Math.round(R.same.pct)}%</b><span>배운 문제 (반 ${Math.round(R.same.cls)}%)</span></div><div><b>${Math.round(R.vari.pct)}%</b><span>새 문장 (반 ${Math.round(R.vari.cls)}%)</span></div></div><h3>${esc(R.origin.t)}</h3><p>${esc(R.origin.s)}</p></div>`:""}
+  ${W.length?`<h3 class="mh rv">${k==="어휘"?"먼저 외울 단어":"먼저 다시 볼 문항"}</h3><p class="mhs rv">틀린 문항 중 친구들이 많이 맞힌 순서</p><div class="ls rv" style="margin-top:12px">${W.map(x=>`<div><b>${esc(x.n)}번</b>${esc(k==="어휘"?x.q:k==="어법"?x.t:x.k)}<span>반 ${x.rate}% 정답</span></div>`).join("")}</div>`:""}</section>`;
+}
+function mCal(R){
+  const [y,mo]=R.month.m.split("-").map(Number), n=new Date(y,mo,0).getDate(), f=new Date(y,mo-1,1).getDay(), D=R.month.days; let h=["일","월","화","수","목","금","토"].map(w=>`<div class="wd">${w}</div>`).join("")+"<div></div>".repeat(f);
+  for(let d=1;d<=n;d++){ const k=`${R.month.m}-${String(d).padStart(2,"0")}`, o=D[k]||{}, c=k===R.exam.day?"ex":o.a==="on"?"c":o.a==="late"?"lt2":o.a==="absent"?"ab":"";
+    h+=`<div class="dd ${c}"><b>${d}</b><i>${o.h!=null?`<u class="${o.h>=99?"f":o.h>0?"h":""}"></u>`:""}${o.s?'<u class="a"></u>':""}</i></div>`; }
+  return `<div class="mc rv">${h}</div><div class="lg2 rv"><span><b></b>출석</span><span><b class="o"></b>지각</span><span><b class="x"></b>결석</span>${R.exam.day.startsWith(R.month.m)?'<span><b class="g"></b>월말평가</span>':""}<span><u></u>숙제</span><span><u class="a"></u>공부 기록</span></div>`;
+}
+function mobile(R){
+  const m=R.month,a=R.ach,s=R.sinc,L=(R.comment&&R.comment.body)||R.template, br=t=>esc(t).replace(/([.?!]) +/g,"$1<br>"), N=[];
+  if(m.solved) N.push([n0(m.solved),"문제","한 달 동안 푼 문제"]); if(m.came) N.push([m.came,"번",s.late?`수업에 온 날 (지각 ${s.late}번)`:"제시간에 온 수업"]); if(s.hwN) N.push([s.hwDone,"개",`끝까지 해 온 숙제 (${s.hwN}개 중)`]); if(m.again) N.push([m.again,"번","틀린 문제 다시 도전"]); if(m.studyDays&&N.length<4) N.push([m.studyDays,"일","공부 기록이 남은 날"]); if(N.length%2) N.push([R.parts.reduce((x,p)=>x+p.ok,0),"개",`월말평가에서 맞힌 문항 (${R.exam.nQ}개 중)`]);
+  const next=m.mon===12?1:m.mon+1;
+  return `<div class="m"><div class="cv anim"><div class="tx"><div class="w">${esc(R.name)}의 ${m.mon}월</div><h1>${esc(R.title.t)}</h1><div class="s">${esc(R.title.s)}</div></div><div class="bd">${building(R,true)}</div><canvas></canvas><div class="cap">수업, 숙제, 공부 기록이 있는 날마다 창에 불이 켜집니다</div></div>
+  <section><div class="lt"><p class="to rv">${esc(R.kid)} 부모님께</p>${L.split(/\n\s*\n|\n/).filter(Boolean).map(p=>`<p class="rv">${br(p)}</p>`).join("")}<p class="sg rv">헤이즐 드림</p></div></section>
+  ${N.length>1?`<section class="tint"><div class="hd rv"><h2>${esc(R.kid)}의 한 달을<br>숫자로 세어 보면</h2></div><div class="nm4">${N.slice(0,4).map(([v,u,t])=>`<div class="rv"><b>${v}<em>${u}</em></b><span>${esc(t)}</span></div>`).join("")}</div></section>`:""}
+  ${Object.keys(m.days).length?`<section><div class="hd rv"><h2>${m.mon}월의 하루하루</h2></div>${mCal(R)}</section>`:""}
+  <section class="tint"><div class="hd rv"><h2>성취도와 성실도</h2><p>얼마나 해냈는지, 얼마나 꾸준했는지<br>100점으로 나타냈습니다</p></div>
+    <div class="rg rv"><div>${ring(a.idx,a.cls,"#0A47B0")}<h3>성취도</h3><p>반 평균 ${a.cls}<br>${gapT(Math.round((a.idx-a.cls)*10)/10)}${R.showRank?`<br><b>${a.rank}등</b> / ${a.of}명`:""}</p></div><div>${ring(s.idx,s.cls,"#D95300")}<h3>성실도</h3><p>${s.idx==null?"이 달 기록 없음":`반 평균 ${s.cls}<br>${gapT(Math.round((s.idx-s.cls)*10)/10)}${R.showRank?`<br><b>${s.tie?"공동 ":""}${s.rank}등</b> / ${s.of}명`:""}`}</p></div></div>
+    <div class="kv rv">${a.dtAvg!=null?`<div><span>데일리테스트 ${a.dtN}회 평균</span><b>${a.dtAvg}점</b></div>`:""}<div><span>월말평가 세 영역 평균</span><b>${a.exam}점</b></div>${s.hwPct!=null?`<div><span>숙제 완료율</span><b>${s.hwPct}% (${s.hwN}개 중 ${s.hwDone}개 완료)</b></div>`:""}${s.attPct!=null?`<div><span>출결</span><b>제시간 ${s.on} · 지각 ${s.late} · 결석 ${s.absent}</b></div>`:""}</div>
+    <p class="how">성취도는 ${a.dtAvg!=null?"데일리테스트와 월말평가 평균을 반씩":"월말평가 세 영역 평균으로"} 계산했습니다.${s.idx==null?"":` 성실도는 ${s.hwPct!=null&&s.attPct!=null?"숙제 60%, 출결 40%로":s.hwPct!=null?"숙제 완료율로":"출결로"} 계산했습니다. 지각은 절반으로 칩니다.`} 고리의 짧은 선이 반 평균입니다.</p></section>
+  <section><div class="hd rv"><h2>${m.mon}월 월말평가</h2><p>${md(R.exam.day)} · ${R.exam.nQ}문항<br>세 영역을 각각 100점으로 보고 합한 뒤<br>100점 만점으로 환산했습니다</p></div><p class="mhs rv" style="margin-bottom:10px">100점 만점 환산</p><div class="big rv"><div class="v">${R.mean}<em>점</em></div><div class="bw">${badge(whole(R).gap)}</div></div>${six(R,whole(R))}
+    <h3 class="mh rv">반 점수 분포</h3><div class="rv">${distSVG(R,whole(R),"#3A2320")}<p class="how" style="text-align:center;margin-top:8px">네모 하나가 같은 반 학생 한 명입니다</p></div><p class="vd2 rv">${verdict(R,whole(R))}</p>
+    <h3 class="mh rv">세 영역 비교</h3><div class="p3 rv">${R.parts.map(p=>`<div style="--c:${C6[p.k]}"><div class="a"><b>${esc(p.k)}</b>${badge(p.gap)}<strong>${p.pct}<em>점</em></strong></div><p>${R.showRank?`<b>${p.tie?"공동 ":""}${p.rank}등</b> / ${p.of}명 · 상위 <b>${topP(p.rank,p.of)}%</b><br>`:""}반 평균 ${p.cls} · ${gapT(p.gap)} · 반 최고 ${p.top}</p></div>`).join("")}</div></section>
+  ${R.shine.length?`<section class="ngt"><div class="hd rv"><h2>반에서 가장 어려웠던 문항을<br>${esc(R.kid)}${bat(R.kid)?"은":"는"} 맞혔습니다</h2></div><div class="st3">${R.shine.map(x=>`<div class="rv"><b>${esc(x.n)}번</b><span>${esc(x.part)}, ${esc(x.part==="어법"?short(x.u):x.w||x.k)}<br>${R.n}명 중 ${x.okN}명만 맞힘</span></div>`).join("")}</div></section>`:""}
+  ${["듣기·독해","어휘","어법"].map((k,i)=>area(R,k,i)).join("")}
+  ${m.dts.length>1?`<section><div class="hd rv"><h2>데일리테스트 ${m.dts.length}번의 기록</h2><p>${m.grow?m.grow.raw>0?`월초보다 평균 ${m.grow.raw}점 올랐습니다`:m.grow.raw<0?`월초보다 평균 ${Math.abs(m.grow.raw)}점 내려갔습니다`:"월초와 비슷했습니다":""}</p></div><div class="rv">${(PHONE=true,lineChart(R))}</div>
+    <table class="tb2 rv"><tr><th>날짜</th><th>점수</th><th>반 평균</th><th>차이</th>${R.showRank?"<th>석차</th>":""}</tr>${m.dts.map(t=>`<tr><td>${md(t.day)}</td><td><b>${t.p}</b></td><td>${t.avg??"-"}</td><td class="${t.p>t.avg?"up":t.p<t.avg?"dn":""}">${t.avg==null?"-":gapS(t.p-t.avg)}</td>${R.showRank?`<td>${t.rank??"-"}/${t.n}</td>`:""}</tr>`).join("")}</table>
+    ${m.dtParts.length?`<table class="tb2 rv" style="margin-top:36px"><tr><th>영역별 한 달 평균</th><th>점수</th><th>반 평균</th><th>차이</th>${R.showRank?"<th>석차</th>":""}</tr>${m.dtParts.map(t=>`<tr><td>${esc(t.k)}</td><td><b>${t.pct}</b></td><td>${t.cls}</td><td class="${t.gap>0?"up":t.gap<0?"dn":""}">${gapS(t.gap)}</td>${R.showRank?`<td>${t.rank}/${t.of}</td>`:""}</tr>`).join("")}</table>`:""}<p class="how">파란 선이 ${esc(R.kid)}, 점선이 반 평균입니다.</p></section>`:""}
+  ${s.list&&s.list.length?`<section class="tint"><div class="hd rv"><h2>숙제 ${s.hwN}개</h2></div><div class="ls rv">${s.list.map(h=>`<div><b style="width:62px">${md(h.day).replace("월 ",".").replace("일","")}</b>${esc(h.t)}<span class="${h.v>=100?"up":h.v>0?"":"dn"}" style="${h.v>=100||!h.v?"color:inherit":""}">${h.v>=100?"완료":h.v>0?`${h.v}%`:"안 함"}</span></div>`).join("")}</div></section>`:""}
+  <section><div class="hd rv"><h2>${next}월에는<br>이렇게 하겠습니다</h2></div><div class="pl">${R.plan.map(p=>`<div class="rv" style="--c:${C6[p.c]}"><small>${esc(p.c)}</small><b>${esc(p.t)}</b><p>${esc(p.s)}</p></div>`).join("")}</div></section>
+  <section class="tint tk"><div class="hd rv" style="margin-bottom:22px"><p style="margin:0">오늘 저녁, ${esc(R.kid)}에게 건네 보실 말</p></div><p class="q rv" style="color:var(--ink)">${esc(R.talk.q).replace(/, /,",<br>")}</p><p class="rv">${esc(R.talk.w)}</p></section>
+  <section class="en"><p class="rv">한 달 동안 믿고 맡겨 주셔서<br>감사합니다.</p><div class="rv">${LIST.length>1?`<select id="b-pick">${LIST.map((x,i)=>`<option value="${i}"${x===R?" selected":""}>${x.month.m.replace("-","년 ").replace(/ 0/," ")}월 편지</option>`).join("")}</select>`:""}</div><small>${esc(R.exam.academy)}${R.exam.src?`<br>월말평가 1–45번 출처: ${esc(R.exam.src)}`:""}</small></section></div>`;
+}
+/* 눈·꽃잎·낙엽 */
+function weather(cv,mo){ const g=cv.getContext("2d"), q=matchMedia("(prefers-reduced-motion:reduce)").matches, D=Math.min(2,devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight, T=mo===12||mo<=2?"snow":mo<=5?"petal":mo<=8?"fly":"leaf"; cv.width=W*D; cv.height=H*D; g.scale(D,D);
+  const P=Array.from({length:T==="snow"?90:T==="fly"?26:34},()=>({x:Math.random()*W,y:Math.random()*H,r:T==="snow"?.8+Math.random()*2.4:2.4+Math.random()*3,v:.25+Math.random()*.8,p:Math.random()*6.3})); let on=true;
+  new IntersectionObserver(e=>{ const w=on; on=e[0].isIntersecting; if(on&&!w&&!q) requestAnimationFrame(f); }).observe(cv);
+  function f(){ g.clearRect(0,0,W,H); for(const o of P){ o.p+=.012; if(T==="fly"){ o.x+=Math.cos(o.p)*.4; o.y+=Math.sin(o.p*1.3)*.3; g.globalAlpha=.4+.6*Math.abs(Math.sin(o.p*2)); g.fillStyle="#FFE38A"; g.beginPath(); g.arc(o.x,o.y,o.r*.6,0,7); g.fill(); continue; }
+      o.y+=o.v; o.x+=Math.sin(o.p)*.35; if(o.y>H+6){ o.y=-6; o.x=Math.random()*W; } g.globalAlpha=T==="snow"?.5+o.r/6:.9; g.fillStyle=T==="snow"?"#fff":T==="petal"?"#FFD3DE":"#E08A3C"; g.beginPath(); if(T==="snow") g.arc(o.x,o.y,o.r,0,7); else g.ellipse(o.x,o.y,o.r,o.r*.55,o.p,0,7); g.fill(); } if(on&&!q) requestAnimationFrame(f); }
+  f(); }
+function showMobile(i){ document.body.classList.add("mob"); $("#app").innerHTML=mobile(LIST[i]); PHONE=false; $("#app").hidden=false; $("#gate").hidden=true; window.scrollTo(0,0); try{ document.title=`${LIST[i].kid}의 ${LIST[i].month.mon}월 · 헤이즐쌤의 월말 편지`; }catch(e){}
+  weather($(".cv canvas"),LIST[i].month.mon); const go=x=>{ x.classList.add("vis"); x.querySelectorAll(".c[data-o]").forEach(c=>c.style.strokeDashoffset=c.dataset.o); };
+  if(!("IntersectionObserver" in window)) return document.querySelectorAll(".rv").forEach(go);
+  const io=new IntersectionObserver(E=>E.forEach(e=>{ if(e.isIntersecting){ go(e.target); io.unobserve(e.target); } }),{rootMargin:"0px 0px -7% 0px"}); document.querySelectorAll(".rv").forEach(x=>io.observe(x)); }
+let PHONE=false, LIST=[];
+const link=R=>`${location.origin}/mo/${R.token}?e=${R.exam.id}`, linkTxt=R=>`${R.kid}의 ${R.month.mon}월, 헤이즐쌤의 월말 편지입니다.\n${link(R)}`;
+function render(teacher){
+  if(!teacher) return showMobile(0);
+  const me=LIST[0], done=LIST.filter(R=>R.comment&&R.comment.body).length;
+  $("#app").innerHTML=`<div class="bar"><b>${esc(me.exam.title)} · 월말 편지 ${LIST.length}명</b><span class="sp"></span><button class="btn pri" id="b-links">학부모 링크 모두 복사</button></div>
+    <div class="tl2"><p>학생마다 링크가 다릅니다. 이름을 확인하고 카톡에 붙여 넣으면 학부모님 폰에서 바로 열립니다. 직접 고친 편지 ${done}명, 기록으로 쓴 초안 ${LIST.length-done}명입니다.</p>
+    ${LIST.map((R,i)=>`<div class="tr2"><div><b>${esc(R.student)}</b><span>${R.mean}점 · ${R.rank}등/${R.n}명${R.comment&&R.comment.body?"":" · 편지 초안"}</span></div><a class="btn" href="mo/${R.token}?e=${R.exam.id}&pv=1" target="_blank" rel="noopener">미리 보기</a><button class="btn pri" data-link="${i}">링크 복사</button></div>`).join("")}</div>`;
+  $("#app").hidden=false; $("#gate").hidden=true; try{ document.title=me.exam.title+" · 월말 편지"; }catch(e){}
+}
+document.addEventListener("click",async e=>{ const t=e.target;
+  const cp=async(b,txt)=>{ const x=b.textContent; try{ await navigator.clipboard.writeText(txt); b.textContent="복사했어요"; setTimeout(()=>b.textContent=x,1800); }catch(err){ prompt("링크",txt); } };
+  if(t.dataset.link) return cp(t,linkTxt(LIST[+t.dataset.link]));
+  if(t.id==="b-links") return cp(t,LIST.map(R=>`[${R.name}]\n${linkTxt(R)}`).join("\n\n")); });
+document.addEventListener("change",e=>{ if(e.target.id==="b-pick") showMobile(+e.target.value); });
+(async()=>{ try{ await document.fonts.ready;
+  const u=TOKEN?`/api/mock?t=${encodeURIComponent(TOKEN)}`:`/api/mock?exam=${encodeURIComponent(QS.get("exam")||"")}&report=1${QS.get("student")?`&student=${encodeURIComponent(QS.get("student"))}`:""}`;
+  if(!TOKEN&&!PIN) throw new Error("선생님 화면(동형모고 OMR)에서 열어 주세요");
+  const r=await fetch(u,{cache:"no-store",headers:TOKEN?{}:{"x-pin":PIN}}), j=await r.json(); if(!r.ok) throw new Error(j.error||"불러오지 못했어요");
+  let L=(j.list||[]).filter(x=>x.monthly); if(!L.length) throw new Error(TOKEN?"아직 월말 편지가 없어요":"확정된 OMR이 없어요");
+  const ex=+QS.get("e")||0, k=L.findIndex(x=>x.exam.id===ex); if(TOKEN&&k>0) L=[L[k],...L.filter((_,i)=>i!==k)];
+  LIST=L; render(!TOKEN);
+}catch(err){ $("#gate").textContent=err.message; } })();
+</script>
+</body>
+</html>

@@ -268,7 +268,7 @@ window.addEventListener("resize",fitScreen);
     if(TOKEN){
       const r=await fetch(`/api/mock?t=${encodeURIComponent(TOKEN)}`,{cache:"no-store"}); const j=await r.json();
       if(!r.ok) throw new Error(j.error||"성적표를 불러오지 못했어요");
-      let L=j.list||[]; const ex=+QS.get("e")||0; if(ex){ const k=L.findIndex(x=>+x.exam.id===ex); if(k>0) L=[L[k],...L.slice(0,k),...L.slice(k+1)]; }
+      let L=(j.list||[]).filter(x=>!x.monthly); const ex=+QS.get("e")||0; if(ex){ const k=L.findIndex(x=>+x.exam.id===ex); if(k>0) L=[L[k],...L.slice(0,k),...L.slice(k+1)]; }
       if(!L.length) throw new Error("아직 성적표가 없어요");
       LIST=L; render(false);
     } else {
@@ -276,7 +276,7 @@ window.addEventListener("resize",fitScreen);
       const ex=QS.get("exam")||"", st=QS.get("student")||"";
       const r=await fetch(`/api/mock?exam=${encodeURIComponent(ex)}&report=1${st?`&student=${encodeURIComponent(st)}`:""}`,{cache:"no-store",headers:{"x-pin":PIN}}); const j=await r.json();
       if(!r.ok) throw new Error(j.error||"불러오지 못했어요");
-      LIST=j.list||[]; if(!LIST.length) throw new Error("확정된 OMR이 없어요");
+      LIST=j.list||[]; if(LIST[0]&&LIST[0].monthly){ location.replace("monthly"+location.search); return; } if(!LIST.length) throw new Error("확정된 OMR이 없어요");
       render(true);
       if(QS.get("auto")==="zip"){ const b=$("#b-zip"); if(b) setTimeout(()=>b.click(),600); }
     }

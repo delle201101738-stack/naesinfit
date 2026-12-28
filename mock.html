@@ -114,6 +114,7 @@ details summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--ink-2)
 </div>
 <input type="file" id="f-omr" accept="image/*,application/pdf" multiple hidden>
 <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="f-mon" accept=".json,application/json" hidden>
 <input type="file" id="f-xls" accept=".xlsx,.xls,.csv" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -144,6 +145,7 @@ const members=()=>DB.members.filter(m=>+m.class_id===CUR).map(m=>m.student).sort
 const cls=()=>DB.classes.find(c=>+c.id===CUR)||{};
 const items=()=>((EX&&EX.cfg.items)||[]);
 const omrItems=()=>((EX&&EX.cfg.omr&&EX.cfg.omr.items)||items());
+const isMon=()=>!!(EX&&EX.cfg.kind==="monthly"), RPG=()=>isMon()?"monthly":"mockr";   // 월말평가는 리포트 화면이 따로
 const sheetOf=s=>(EX.sheets||[]).find(x=>x.student===s);
 const roster=()=>(EX.cfg.roster||[]);
 const sortN=(a,b)=>{ const sa=/^서/.test(a.n), sb=/^서/.test(b.n); if(sa!==sb) return sa?1:-1; return (parseFloat(String(a.n).replace(/\D/g,""))||0)-(parseFloat(String(b.n).replace(/\D/g,""))||0); };
@@ -161,7 +163,7 @@ function render(){
 }
 function listHTML(){
   const L=EXAMS||[];
-  return `<div class="sec"><h2>${esc(cls().name)} 동형모고</h2><button class="btn pri" id="ex-new">+ 새 시험 (동형모고·단원평가 등)</button></div>
+  return `<div class="sec"><h2>${esc(cls().name)} 동형모고</h2><span class="row"><button class="btn" id="ex-mon">🗓 월말평가 불러오기</button><button class="btn pri" id="ex-new">+ 새 시험 (동형모고·단원평가 등)</button></span></div>
   ${L.length?`<div class="exams">${L.map(e=>`<button class="ex" data-ex="${e.id}"><b>${esc(e.title)}</b><span>${fmtD(e.day)} · ${e.nItems}문항 ${e.keyDone?"· 정답 확정 ✓":"· 정답 확정 전"}</span><span>OMR ${e.sheets}장 · 확정 ${e.confirmed}명</span></button>`).join("")}</div>`
   :`<div class="card empty">아직 시험이 없어요. <b>+ 새 시험</b>으로 시작하세요.</div>`}
   ${AI?"":`<div class="warnbox">🤖 AI 키(ANTHROPIC_API_KEY)가 아직 없어요 — 정답 AI 추출·검수, 서술형 채점, 코멘트는 키를 넣으면 켜져요. 객관식 OMR 인식·채점·리포트는 지금도 돼요.</div>`}`;
@@ -199,6 +201,8 @@ function keyHTML(){
       ${g.mode==="cut"?`<label class="f" style="min-width:220px">커트라인 (1~5등급, 이 점수 이상)<input class="fld" id="k-cuts" placeholder="90 83 70 60 50" value="${esc(((g.cuts&&g.cuts.length)?g.cuts:CUT5).join(" "))}"></label>`:""}
     </div>
   </div>
+  ${isMon()?`<div class="card" style="margin-top:12px;border-left:4px solid var(--accent)"><b>🗓 월말평가</b> <span class="note">듣기·독해 / 어휘 / 어법을 각각 100점으로 보여 줘요. 배점과 영역은 이미 들어 있어요. ${nNo?`<b>정답이 빈 ${nNo}문항</b>은 공식 정답표를 보고 아래 '정답 한 번에 붙여넣기'로 1번부터 넣어 주세요.`:"정답이 모두 들어 있어요."}</span>
+    <div class="row" style="margin-top:8px"><label class="f">성취도·성실도를 볼 달<input class="fld" type="month" id="k-month" value="${esc(EX.cfg.month||EX.day.slice(0,7))}"></label><label style="align-self:flex-end;font-size:13px"><input type="checkbox" id="k-rank"${EX.cfg.showRank!==false?" checked":""}> 리포트에 반 석차 보이기</label></div></div>`:""}
   <div class="sec"><h2>🤖 AI로 정답 · 유형 · 해설 채우기</h2><span class="note">정답은 해설지에 적힌 답을 무조건 그대로 써요 (AI가 시험지를 푼 답은 참고로만 보여 줘요)</span></div>
   <div class="card">
     <div class="row">
@@ -211,7 +215,7 @@ function keyHTML(){
       ${AI?`<span class="note">해설지만 올려도 돼요(검수는 시험지가 있어야 해요). 페이지가 많으면 몇 분 걸려요.</span>`:`<span class="note">AI 키가 없어 꺼져 있어요 — 아래 '정답 한 번에 붙여넣기'로 넣어 주세요.</span>`}</div>
     ${BUSY==="ai"||AILOG?`<div class="prog"><i style="width:${AIP}%"></i></div><div class="log" id="ai-log">${esc(AILOG)}</div>`:""}
   </div>
-  <div class="sec"><h2>문항 · 정답표 <span class="note">총 ${it.length}문항 · ${Math.round(tot*10)/10}점 만점${nOut?` (범위 밖 ${nOut}문항 제외)`:""}</span>${it.length&&Math.round(tot*10)!==1000?` <span class="tag t-no">← 총점이 100점이 아니에요</span> <button class="btn sm pri" id="k-fit">🔢 100점에 맞추기</button>`:""}</h2>
+  <div class="sec"><h2>문항 · 정답표 <span class="note">총 ${it.length}문항 · ${Math.round(tot*10)/10}점 만점${nOut?` (범위 밖 ${nOut}문항 제외)`:""}</span>${it.length&&!isMon()&&Math.round(tot*10)!==1000?` <span class="tag t-no">← 총점이 100점이 아니에요</span> <button class="btn sm pri" id="k-fit">🔢 100점에 맞추기</button>`:""}</h2>
     <span class="row">${nDiff?`<span class="tag t-warn">⚠ AI와 다른 문항 ${nDiff}</span>`:""}${nNo?`<span class="tag t-no">정답 없음 ${nNo}</span>`:""}${EX.cfg.keyDone?`<span class="tag t-ok">정답 확정 ✓</span>`:""}</span></div>
   <div class="card">
     <div class="row" style="margin-bottom:10px">
@@ -248,6 +252,7 @@ function readKeyForm(){
   const it=items();
   $$("#step tr[data-it]").forEach(tr=>{ const x=it[+tr.dataset.it]; tr.querySelectorAll("[data-f]").forEach(el=>{ const f=el.dataset.f; if(f==="g"){ const v=el.value.trim().slice(0,12); if(v!==(x.g||"")) x.gm="me"; if(v) x.g=v; else delete x.g; return; } if(f==="lv"){ if(el.value&&el.value!==lvAuto(x)) x.lv=el.value; else delete x.lv; return; } if(f==="p"&&(+el.value||0)!==(+x.p||0)) x.ps="me"; if((f==="d"||f==="k")&&el.value!==(x[f]||"")){ x.dk="me"; x.bp=0; x.kchk=""; delete x.kalt; } x[f]=f==="p"?(+el.value||0):f==="a"?el.value.replace(/[①-⑤]/g,c=>"①②③④⑤".indexOf(c)+1).replace(/\s+/g,""):el.value; }); });
   const g={mode:($("#k-gmode")||{}).value||"cut",cuts:(($("#k-cuts")||{}).value||"").split(/[\s,]+/).map(Number).filter(x=>x>0)}; if(g.mode==="cut"&&!g.cuts.length) g.cuts=CUT5.slice();
+  if($("#k-month")){ EX.cfg.month=$("#k-month").value||EX.cfg.month; EX.cfg.showRank=$("#k-rank").checked; }
   if($("#k-amode")) EX.cfg.areaMode=$("#k-amode").value;
   EX.cfg.grade=g; EX.cfg.academy=($("#k-acad")||{}).value||EX.cfg.academy||"헤이즐 영어"; EX.title=$("#k-title").value.trim()||EX.title; EX.day=$("#k-day").value||EX.day;
 }
@@ -363,7 +368,7 @@ async function makeOMR(){
   EX.cfg.omr={items:items().map(x=>({n:x.n,t:x.t,p:x.p})),at:new Date().toISOString()};
   const j=await mock({action:"exam.save",id:EX.id,class_id:CUR,title:EX.title,day:EX.day,cfg:EX.cfg}); const sh=EX.sheets; EX=j.exam; EX.sheets=sh;
   const sts=Array.from({length:nb},()=>({name:"",code:0}));   // 이름은 학생이 직접 (QR·학생 코드 없음)
-  const pdf=await OMR.makePDF({id:EX.id,title:EX.title,cls:cls().name,day:EX.day,items:omrItems()},sts);
+  const pdf=await OMR.makePDF({kind:EX.cfg.kind,id:EX.id,title:EX.title,cls:cls().name,day:EX.day,items:omrItems()},sts);
   const a=document.createElement("a"); a.href=URL.createObjectURL(pdf.output("blob")); a.download=`OMR_${cls().name}_${EX.title}.pdf`.replace(/[\\/:*?"<>|]/g,""); document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),1500);
   toast(`OMR ${sts.length}장 PDF를 받았어요`);
 }
@@ -512,9 +517,9 @@ function auditExam(){
   const it=items().filter(x=>x.fx!=="out"), obj=it.filter(x=>x.t!=="s"), done=EX.sheets.filter(s=>s.confirmed), n=done.length, R=[];
   const add=(lv,txt)=>R.push({lv,txt});   // lv: bad(빨강) · warn(노랑) · info
   const tot=Math.round(it.reduce((a,x)=>a+(+x.p||0),0)*10)/10;
-  if(tot!==100) add("warn",`총점이 ${tot}점이에요 (100점 아님). ① 시험 · 정답에서 배점을 확인하세요.`);
+  if(tot!==100&&!isMon()) add("warn",`총점이 ${tot}점이에요 (100점 아님). ① 시험 · 정답에서 배점을 확인하세요.`);
   const noKey=obj.filter(x=>!String(x.a||"").trim()&&x.fx!=="all"); if(noKey.length) add("bad",`정답이 비어 있는 문항: ${noKey.map(x=>x.n+"번").join(", ")}`);
-  const dflt=it.filter(x=>!(x.ps==="ai"||x.ps==="me")&&!x.bp); if(dflt.length&&tot!==100) add("warn",`배점을 시험지에서 못 읽은(기본값) 문항 ${dflt.length}개`);
+  const dflt=it.filter(x=>!(x.ps==="ai"||x.ps==="me")&&!x.bp); if(dflt.length&&tot!==100&&!isMon()) add("warn",`배점을 시험지에서 못 읽은(기본값) 문항 ${dflt.length}개`);
   const sub=it.filter(x=>x.t==="s"), subMiss=done.filter(s=>sub.some(x=>{ const v=(s.subs||{})[x.n]; return !v||v.score==null||v.score===""; }));
   if(sub.length&&subMiss.length) add("bad",`서술형 점수가 빈 학생 ${subMiss.length}명: ${subMiss.map(s=>baseNm(s.student)||s.student).join(", ")}`);
   const pend=EX.sheets.filter(s=>!s.confirmed); if(pend.length) add("info",`OMR은 올렸지만 아직 확정 안 한 학생 ${pend.length}명 (리포트에서 빠져요): ${pend.map(s=>baseNm(s.student)||s.student).join(", ")}`);
@@ -534,8 +539,8 @@ function auditExam(){
     if(!(sc>=0&&sc<=(+x.p||0))||Math.abs(sc*2-Math.round(sc*2))>1e-9) badS.push(`${nm} ${x.n}(${sc}/${x.p}점)`); else if(v.src==="ai") aiS.push(`${nm} ${x.n}`); }));
   if(badS.length) add("bad",`서술형 점수가 배점을 넘거나 0.5점 단위가 아니에요: ${badS.join(", ")}`);
   if(aiS.length) add("info",`AI가 매긴 서술형 점수를 선생님이 아직 안 본 칸 ${aiS.length}개: ${aiS.slice(0,10).join(", ")}${aiS.length>10?" …":""} (저장을 누르면 '선생님 수정'으로 바뀌어요)`);
-  const lis=obj.filter(x=>x.d==="듣기"||x.k==="듣기"); if(lis.length) add("bad",`듣기 유형으로 된 문항 ${lis.length}개 (${lis.length>6?lis[0].n+"~"+lis[lis.length-1].n:lis.map(x=>x.n).join(", ")}번). 이 시험에 듣기가 없으면 ① 시험 · 정답에서 시험지를 다시 넣고 AI를 돌리거나 영역·유형을 고치세요. 리포트 영역 분석·학습 처방이 틀려져요.`);
-  const sm=it.filter(x=>x.t!=="s"&&x.dk!=="me"&&stemKind(x.q)&&stemKind(x.q)!==x.k); if(sm.length) add("warn",`발문과 세부유형이 안 맞는 문항 ${sm.length}개: ${sm.slice(0,8).map(x=>`${x.n}번(발문 '${String(x.q).slice(0,14)}' → ${stemKind(x.q)}, 지금 ${x.k||"없음"})`).join(", ")} — ① 시험 · 정답의 '🔁 발문으로 유형 다시 정하기'`);
+  const lis=obj.filter(x=>x.d==="듣기"||x.k==="듣기"); if(lis.length&&!isMon()) add("bad",`듣기 유형으로 된 문항 ${lis.length}개 (${lis.length>6?lis[0].n+"~"+lis[lis.length-1].n:lis.map(x=>x.n).join(", ")}번). 이 시험에 듣기가 없으면 ① 시험 · 정답에서 시험지를 다시 넣고 AI를 돌리거나 영역·유형을 고치세요. 리포트 영역 분석·학습 처방이 틀려져요.`);
+  const sm=isMon()?[]:it.filter(x=>x.t!=="s"&&x.dk!=="me"&&stemKind(x.q)&&stemKind(x.q)!==x.k); if(sm.length) add("warn",`발문과 세부유형이 안 맞는 문항 ${sm.length}개: ${sm.slice(0,8).map(x=>`${x.n}번(발문 '${String(x.q).slice(0,14)}' → ${stemKind(x.q)}, 지금 ${x.k||"없음"})`).join(", ")} — ① 시험 · 정답의 '🔁 발문으로 유형 다시 정하기'`);
   const kd=it.filter(x=>x.kchk==="diff"); if(kd.length) add("warn",`시험지·해설지 유형 분류가 다른 문항 ${kd.length}개: ${kd.map(x=>`${x.n}번(${x.k}/${x.kalt})`).join(", ")} — ① 시험 · 정답에서 골라 주세요`);
   const noK=obj.filter(x=>!x.d&&!x.k); if(noK.length) add("warn",`영역·유형이 빈 문항 ${noK.length}개: ${noK.map(x=>x.n+"번").join(", ")} (리포트에선 '대의파악'으로 묶여요)`);
   const norm=v=>[...new Set(String(v||"").split(/[,\s/]+/).filter(Boolean))].sort().join(",");
@@ -571,14 +576,14 @@ function reportHTML(){
   return `${auditHTML(R,open)}<div class="card" style="margin-top:12px"><div class="row">
     <span class="tag t-mute">응시 ${STATS.n}명 · 평균 ${STATS.avg} · 최고 ${STATS.max} · 최저 ${STATS.min} (${STATS.total}점 만점)</span><span style="flex:1"></span>
     ${AI?`<button class="btn" id="r-cmt"${RP.busy?" disabled":""}>🤖 총평 AI로 다듬기 ${noC?`(${noC}명 남음)`:"(다시 쓰기)"}</button>`:""}
-    <a class="btn" href="mockr?exam=${EX.id}" target="_blank" rel="noopener"${lk}>📄 전체 보기 · 합본 PDF</a>
-    <a class="btn pri" href="mockr?exam=${EX.id}&auto=zip" target="_blank" rel="noopener"${lk}>🖨 일괄 생성 (ZIP)</a>
+    <a class="btn" href="${RPG()}?exam=${EX.id}" target="_blank" rel="noopener"${lk}>${isMon()?"💌 월말 편지 보기 · 링크 보내기":"📄 전체 보기 · 합본 PDF"}</a>
+    ${isMon()?"":`<a class="btn pri" href="${RPG()}?exam=${EX.id}&auto=zip" target="_blank" rel="noopener"${lk}>🖨 일괄 생성 (ZIP)</a>`}
     <button class="btn" id="r-links"${open?"":" disabled"}>🔗 학부모 링크 모두 복사</button></div>
     ${RP.log?`<div class="log">${esc(RP.log)}</div>`:""}</div>
   <div class="card" style="margin-top:12px"><table><thead><tr><th>학생</th><th>점수</th><th>석차</th><th>등급</th><th>코멘트</th><th></th></tr></thead><tbody>
   ${done.map(s=>`<tr><td><b>${esc(s.student)}</b></td><td class="num">${sc[s.student]?sc[s.student].score:""}/${STATS.total}</td><td class="num">${sc[s.student]?sc[s.student].rank+"등":""}</td><td>${sc[s.student]?esc(sc[s.student].grade):""}</td>
     <td style="max-width:420px">${s.comment&&s.comment.body?`<b>${esc(s.comment.title)}</b><div class="note">${esc(String(s.comment.body).replace(/\*\*/g,"").slice(0,90))}…</div>`:`<span class="note">규칙 템플릿 총평이 들어가요${AI?" (AI로 다듬기 전)":""}</span>`}</td>
-    <td class="row"><a class="btn sm" href="mockr?exam=${EX.id}&student=${encodeURIComponent(s.student)}" target="_blank" rel="noopener"${lk}>보기 · PDF</a><button class="btn sm" data-cedit="${esc(s.student)}">코멘트 고치기</button></td></tr>`).join("")}
+    <td class="row"><a class="btn sm" href="${RPG()}?exam=${EX.id}&student=${encodeURIComponent(s.student)}" target="_blank" rel="noopener"${lk}>${isMon()?"보기":"보기 · PDF"}</a><button class="btn sm" data-cedit="${esc(s.student)}">코멘트 고치기</button></td></tr>`).join("")}
   </tbody></table></div><div id="cedit"></div>`;
 }
 async function aiComments(){
@@ -590,11 +595,17 @@ async function aiComments(){
 }
 
 /* ───────── 이벤트 ───────── */
+document.addEventListener("change",async e=>{ if(e.target.id!=="f-mon") return; const f=e.target.files[0]; e.target.value=""; if(!f) return;   // 🗓 월말평가 문항 파일 → 이 반 시험으로
+  try{ const P=JSON.parse(await f.text()); if(!Array.isArray(P.items)||!P.items.length||!P.month) throw new Error("월말평가 등록 파일이 아니에요");
+    const j=await mock({action:"exam.save",class_id:CUR,title:P.title,day:today(),cfg:{kind:"monthly",month:P.month,src:P.src,readNote:P.readNote,units:P.units,grade:{mode:"score",cuts:[]},items:P.items,areaMode:"auto"}});
+    await openExam(j.exam.id); STEP="key"; render(); toast(`${cls().name}에 '${P.title}' ${P.items.length}문항을 만들었어요. 시험 날짜를 확인해 주세요`,5000);
+  }catch(err){ toast(err.message,4000); } });
 document.addEventListener("click",async e=>{
   const t=e.target;
   const c=t.closest("[data-cls]"); if(c){ CUR=+c.dataset.cls; localStorage.setItem("hw.class",CUR); EX=null; await loadExams(); render(); return; }
   if(t.closest("#ex-new")){ const title=prompt("시험지 이름 — 학부모 리포트·카톡 링크에 이 이름으로 나가요 (예: 경인고1 기말 대비 모의고사 1회, 신서고 3과 단원평가)",`${cls().name} 동형모의고사 ${(EXAMS||[]).length+1}회`); if(!title) return;
     const j=await mock({action:"exam.save",class_id:CUR,title,day:today(),cfg:{grade:{mode:"cut",cuts:CUT5.slice()},items:[],areaMode:"auto"}}); await openExam(j.exam.id); STEP="key"; render(); toast("시험지·해설지를 올리고 'AI로 채우기'를 누르면 문항 수·정답·배점·유형이 채워져요",5000); return; }
+  if(t.closest("#ex-mon")){ $("#f-mon").click(); return; }
   const ex=t.closest("[data-ex]"); if(ex){ await openExam(+ex.dataset.ex); history.replaceState(null,"",`?exam=${EX.id}`); render(); return; }
   if(t.closest("#ex-back")){ EX=null; history.replaceState(null,"","mock"); await loadExams(); render(); return; }
   if(t.closest("#ex-del")){ if(!confirm(`'${EX.title}' 시험과 OMR 기록을 모두 지울까요?`)) return; await mock({action:"exam.delete",id:EX.id}); EX=null; await loadExams(); render(); return; }
@@ -617,7 +628,7 @@ document.addEventListener("click",async e=>{
     if(nNo) return toast(`정답이 빈 객관식이 ${nNo}문항 있어요`);
     if(nD&&!confirm(`⚠ AI와 다른 문항이 ${nD}개 남았어요. 해설지 답대로 확정할까요?`)) return;
     if(nK) return toast(`영역이 빈 문항이 ${nK}개 있어요 (리포트 영역별 분석에 필요해요)`);
-    if(tot!==100&&!nOut&&!confirm(`총점이 ${tot}점이에요 (100점이 아님). 이대로 확정할까요?`)) return;
+    if(!isMon()&&tot!==100&&!nOut&&!confirm(`총점이 ${tot}점이에요 (100점이 아님). 이대로 확정할까요?`)) return;
     const before=scoreSnap();
     it.forEach(x=>{ if(x.chk==="diff") x.chk="ok"; }); await saveExam({keyDone:true}); await openExam(EX.id); const msg=scoreDiff(before); toast("정답을 확정했어요. 이미 올린 OMR도 새 정답으로 다시 채점돼요"+(msg?" · "+msg:""),msg?8000:3000); render(); return; }
   // ② OMR
@@ -658,7 +669,7 @@ document.addEventListener("click",async e=>{
   if(t.closest("#r-audit-ok")){ const R=auditExam(); if(R.some(r=>r.lv==="bad")&&!confirm("⛔ 빨간 항목(채점 오류 가능성)이 남아 있어요.\n정말 이대로 리포트를 열까요?")) return;
     await saveExam({},true); await saveExam({auditSig:auditSig()},true); render(); toast("확인했어요 · 리포트를 보낼 수 있어요"); return; }
   if(t.closest("#r-links")){ const R=auditExam(); if(R.length&&EX.cfg.auditSig!==auditSig()) return toast("먼저 채점 점검을 확인해 주세요",3000); const j=await api(`/api/mock?exam=${EX.id}&report=1`); const [,m,d]=EX.day.split("-");
-    const txt=j.list.map(r=>`헤이즐 쌤 ${EX.title} 성적표 · ${r.name} (${+m}.${+d})\n${location.origin}/mo/${r.token}?e=${EX.id}`).join("\n\n");
+    const txt=j.list.map(r=>r.monthly?`[${r.name}]\n${r.kid}의 ${r.month.mon}월, 헤이즐쌤의 월말 편지입니다.\n${location.origin}/mo/${r.token}?e=${EX.id}`:`헤이즐 쌤 ${EX.title} 성적표 · ${r.name} (${+m}.${+d})\n${location.origin}/mo/${r.token}?e=${EX.id}`).join("\n\n");
     try{ await navigator.clipboard.writeText(txt); toast(`${j.list.length}명 링크를 복사했어요`); }catch(err){ prompt("링크",txt); } return; }
   const ce=t.closest("[data-cedit]"); if(ce){ const s=ce.dataset.cedit, sh=sheetOf(s), cm=sh.comment||{};
     $("#cedit").innerHTML=`<div class="card" style="margin-top:12px"><b>${esc(s)} 코멘트</b><div class="note" style="margin:6px 0">비우고 저장하면 규칙 템플릿 총평으로 돌아가요.</div><textarea class="fld" id="ce-b" style="min-height:140px" placeholder="본문 (**강조**는 노란 형광펜)">${esc(cm.body||"")}</textarea>

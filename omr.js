@@ -89,7 +89,7 @@
     pdf.setDrawColor(190, 190, 190); pdf.setLineWidth(0.15);
     codeCells().forEach(([x, y], i) => { if (!bits[i]) pdf.rect(x - CODE_S / 2, y - CODE_S / 2, CODE_S, CODE_S, "S"); });
     // QR은 더 이상 찍지 않음 (이름은 학생이 직접 쓰고, 올릴 때 AI가 읽음). 예전 OMR의 QR은 읽기에서 계속 지원
-    putText(pdf, "헤이즐's 동형모의고사 OMR", 20, 21, 9, { color: "#C2185B", w: 800 });
+    putText(pdf, exam.kind === "monthly" ? "헤이즐's 월말평가 OMR" : "헤이즐's 동형모의고사 OMR", 20, 21, 9, { color: "#C2185B", w: 800 });
     putText(pdf, exam.title || "동형모의고사", 20, 29, 15, { w: 900, max: 140 });
     putText(pdf, `${exam.cls || ""}  ·  ${exam.day || ""}${pg.kind === "sub" ? "  ·  서술형 답안" : ""}`, 20, 36.5, 9.5, { color: "#555", w: 500, max: 140 });
     pdf.setDrawColor(0, 0, 0); pdf.setLineWidth(0.5); pdf.roundedRect(20, 40.5, 140, 13, 2, 2, "S");
