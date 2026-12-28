@@ -1251,7 +1251,11 @@ function vsClick(e){ const t=e.target, g=s=>t.closest(s);
   if(g("[data-vt]")){ const p=livePARTS().find(p=>timedSec(p.id)); vsClose(); if(p){ sel.part=p.id; sel.scope=curScope(); renderSetup(); go("setup"); } }
 }
 document.addEventListener("click",e=>{ if(e.target.closest("#vs-open")) vsOpen(); });
-const LDCARD=()=>`<a href="dictation" class="card" style="display:flex;align-items:center;gap:12px;padding:15px 16px;text-decoration:none;color:inherit;margin-bottom:10px">
+const isPre1=()=>/^예비고1/.test((S.cls&&S.cls.name)||"");   // 📕 월말평가 솔루션은 예비고1만
+const LDCARD=()=>(isPre1()?`<a href="solution" class="card" style="display:flex;align-items:center;gap:12px;padding:15px 16px;text-decoration:none;color:inherit;margin-bottom:10px">
+    <span style="flex:none;width:42px;height:42px;border-radius:12px;background:var(--cat-2-s);display:grid;place-items:center;font-size:21px">📕</span>
+    <span style="flex:1;min-width:0"><b style="font-size:15px">월말평가 솔루션</b><span style="display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px">독해 구문분석 · 어법 20문장씩 · 어휘 · 틀린 것만 재시</span></span>
+    <span style="flex:none;color:var(--ink-3);font-size:18px">›</span></a>`:"")+`<a href="dictation" class="card" style="display:flex;align-items:center;gap:12px;padding:15px 16px;text-decoration:none;color:inherit;margin-bottom:10px">
     <span style="flex:none;width:42px;height:42px;border-radius:12px;background:var(--cat-1-s);display:grid;place-items:center;font-size:21px">🎧</span>
     <span style="flex:1;min-width:0"><b style="font-size:15px">듣기 딕테이션</b><span style="display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px">고2 3월 모의고사 1~17번 · 듣고 받아쓰기 · 바로 채점</span></span>
     <span style="flex:none;color:var(--ink-3);font-size:18px">›</span></a>`;   // 🎧 모든 반 공통 → dictation.html

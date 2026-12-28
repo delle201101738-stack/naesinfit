@@ -251,7 +251,7 @@ const fmt=d=>{const x=new Date(d);const p=n=>String(n).padStart(2,"0");
 let LD=[], LDC=null;   // 🎧 듣기 딕테이션 기록 · 문장
 /* 🎧 그날 딕테이션: 학생마다 문항별 첫 점수 → 최고 점수 (평균·재시 판정에는 안 넣음) */
 function ldCard(day,inSet,cls){
-  const X=LD.filter(r=>(!inSet||inSet.has(r.student))&&iDk(r.created_at)===day).slice().reverse(); if(!X.length) return "";
+  const X=LD.filter(r=>r.unit_id==="ld2503"&&(!inSet||inSet.has(r.student))&&iDk(r.created_at)===day).slice().reverse(); if(!X.length) return "";
   const pc=r=>Math.round(r.correct/r.total*100), G={}, W={};
   X.forEach(r=>{ const k=r.mode+r.q, o=((G[r.student] ||= {})[k] ||= {q:r.q,m:r.mode,f:pc(r),b:0,h:0}); o.b=Math.max(o.b,pc(r)); o.h=Math.max(o.h,+r.hints||0);
     iJ(r.miss).forEach(i=>{ const w=W[r.q+"|"+i] ||= {q:r.q,i:+i,n:new Set()}; w.n.add(r.student); }); });
@@ -262,6 +262,15 @@ function ldCard(day,inSet,cls){
     <div style="font-size:12px;color:var(--ink-3)">첫 점수→최고 점수 · 평균 정답률·재시 판정에는 넣지 않아요</div>
     ${st.map(s=>`<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)"><button style="font-weight:800;color:var(--accent);flex:none" data-stu="${esc(s)}">${esc(s)}</button><span style="font-size:12.5px;color:var(--ink-2)"><b>첫 점수 평균 ${av(s)}점</b> · ${Object.values(G[s]).map(o=>esc(line(o))+(o.h?` <span style="color:var(--ink-3)">(힌트 ${o.h})</span>`:"")).join(" · ")}</span></div>`).join("")}
     ${ws.length?`<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ink-3)">많이 못 들은 문장</div>${ws.map(w=>`<div style="font-size:13px;padding:4px 0"><b style="color:var(--no)">${w.n.size}명</b> · ${esc(w.q)}번 ${esc(txt(w))}</div>`).join("")}`:""}</div>`; }
+/* 📕 그날 월말평가 솔루션: 독해(단어·직독직해) · 어법 단원 · 어휘 — 처음 점수, 재시는 → 마지막 점수 */
+const MSN={M:"🎯 어법 미션",U1:"동사 vs 준동사",U2:"접속사 vs 전치사",U3:"형용사 vs 부사",U4:"4·5형식",U5:"수일치",U6:"능동 vs 수동",V:"어휘"}, msName=q=>MSN[q]||(/^W/.test(q)?`독해 ${q.slice(1)}번 단어`:/^D/.test(q)?`독해 ${q.slice(1)}번 직독직해`:q);
+function msCard(day,inSet,cls){
+  const X=LD.filter(r=>r.unit_id==="ms2612"&&(!inSet||inSet.has(r.student))&&iDk(r.created_at)===day).slice().reverse(); if(!X.length) return "";
+  const G={}; X.forEach(r=>{ const o=((G[r.student] ||= {})[r.q] ||= {q:r.q}), t=`${r.correct}/${r.total}`; if(r.q==="M") o.f=t+(+r.correct===+r.total?" 완료":""); else if(r.mode==="f"){ o.re=t; o.n=(o.n||0)+1; } else if(!o.f) o.f=t; });
+  const st=Object.keys(G).sort((a,b)=>a.localeCompare(b,"ko")), line=o=>`${msName(o.q)} ${o.f||""}${o.re?`${o.f?" → ":""}재시 ${o.re}${o.n>1?` (${o.n}번째)`:""}`:""}`;
+  return `<div class="card" style="padding:16px 20px;margin-top:12px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:14.5px">📕 월말평가 솔루션</b><span class="pill p-mid">${st.length}명</span><span style="margin-left:auto">${insCopyBtn("ms",`[${cls} ${day.slice(5).replace("-","/")}] 월말평가 솔루션 ${st.length}명\n`+st.map(s=>`- ${s}: `+Object.values(G[s]).map(line).join(", ")).join("\n"))}</span></div>
+    <div style="font-size:12px;color:var(--ink-3)">처음 점수 → 마지막 재시 점수 · 평균 정답률·재시 판정에는 넣지 않아요</div>
+    ${st.map(s=>`<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)"><button style="font-weight:800;color:var(--accent);flex:none" data-stu="${esc(s)}">${esc(s)}</button><span style="font-size:12.5px;color:var(--ink-2)">${Object.values(G[s]).map(o=>esc(line(o))).join(" · ")}</span></div>`).join("")}</div>`; }
 async function load(){
   const r=await fetch("/api/results",{headers:{"x-pin":PIN}});
   if(r.status===401){ const j=await r.json().catch(()=>({})); throw new Error(j.error||"비밀번호가 맞지 않습니다"); }
@@ -952,6 +961,7 @@ function renderIns(){
     ${awayCard}
     ${stayCard}
     ${noteCard}
+    ${msCard(day,inSet,clsName)}
     ${ldCard(day,inSet,clsName)}
     ${cmp}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px">

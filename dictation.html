@@ -71,7 +71,7 @@ const NAME=ME.name||'',CLS=(ME.cls&&ME.cls.name)||'';
 let U=null;try{const r=await fetch('content/'+UNIT+'.json',{cache:'no-store'});if(!r.ok)throw 0;U=await r.json()}catch(e){$('lock').hidden=false;$('lock').textContent='문제를 불러오지 못했어요. 새로고침해 주세요.'}
 // open[반 이름] = 'closed'(잠김) 또는 여는 시각(ISO). 없으면 바로 열림
 const op=U&&U.open&&U.open[CLS],locked=!!op&&(op==='closed'||Date.now()<Date.parse(op));
-if(!U||locked){for(const e of document.querySelectorAll('#nav,#bar,main'))e.hidden=true;if(locked){$('lock').hidden=false;$('lock').textContent='🔒 '+(U.lockMsg||'아직 열리지 않았어요')}$('name').textContent=NAME}
+if(!U||locked){for(const e of document.querySelectorAll('#nav,#bar,main'))e.hidden=true;if(locked){$('lock').hidden=false;$('lock').textContent='🔒 '+(op==='closed'?U.lockMsg||'아직 열리지 않았어요':(d=>`월말평가가 끝난 뒤 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 저녁 ${d.getUTCHours()%12||12}시부터 열려요`)(new Date(Date.parse(op)+9*3600e3)))}$('name').textContent=NAME}
 else{
 const D=U.qs,KEY='naesinfit.dict.'+UNIT+'.'+NAME;
 let S={mode:'b',q:D[0].id,rec:{}};

@@ -645,16 +645,25 @@ function daySel(D, allDays, day, extra){
   const list=allDays.includes(day)?allDays:allDays.concat(day).sort();
   return `<select id="daysel" style="padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;font-size:13px;${extra||""}">${list.slice().reverse().map(d=>`<option value="${d}"${d===day?" selected":""}>${lab(d)}${d===dkey(new Date())&&!allDays.includes(d)?" · 기록 없음":""}</option>`).join("")}</select>`;
 }
+/* 📕 그날 월말평가 솔루션 (독해·어법·어휘 다시 공부하기) */
+function msHTML(D, day){
+  const X=(D.dict||[]).filter(r=>r.unit_id==="ms2612"&&dkey(r.created_at)===day); if(!X.length) return "";
+  const N={M:"미션(많이 틀린 어법)",U1:"동사 vs 준동사",U2:"접속사 vs 전치사",U3:"형용사 vs 부사",U4:"4·5형식",U5:"수일치",U6:"능동 vs 수동",V:"단어 시험"}, nm=q=>N[q]||(/^W/.test(q)?`${q.slice(1)}번 단어`:/^D/.test(q)?`${q.slice(1)}번 직독직해`:q), G={};
+  X.forEach(r=>{ const o=G[r.q] ||= {q:r.q}, t=`${r.correct}/${r.total}`; if(r.q==="M") o.f=t+(r.correct===r.total?" 완료":""); else if(r.mode==="f") o.re=t; else if(!o.f) o.f=t; });
+  const L=Object.values(G), sec=(t,f)=>{ const a=L.filter(o=>f(o.q)); return a.length?`<div><b>${t}</b> ${a.map(o=>`${esc(nm(o.q))} ${o.f||""}${o.re?`${o.f?" → ":""}재시 ${o.re}`:""}`).join(" · ")}</div>`:""; };
+  return `<h2 class="s">📕 월말평가 솔루션 (틀린 문제 다시 공부하기)</h2>
+  <div class="card" style="padding:15px 18px;font-size:13.5px;line-height:1.8">${sec("독해",q=>/^[WD]/.test(q))}${sec("어법",q=>/^[MU]/.test(q))}${sec("어휘",q=>q==="V")}
+    <div style="font-size:11.5px;color:var(--ink-3)">연습 기록이라 시험 정답률에는 넣지 않았어요.</div></div>`; }
 /* 🎧 그날 듣기 딕테이션 — 문항마다 첫 점수 → 최고 점수 (시험 정답률에는 안 넣음) */
 function ldHTML(D, day){
-  const X=(D.dict||[]).filter(r=>dkey(r.created_at)===day); if(!X.length) return "";
+  const X=(D.dict||[]).filter(r=>r.unit_id==="ld2503"&&dkey(r.created_at)===day); if(!X.length) return msHTML(D,day);
   const pc=r=>Math.round(r.correct/r.total*100), G={};
   X.forEach(r=>{ const o=G[r.mode+r.q] ||= {q:r.q,m:r.mode,f:pc(r),b:0}; o.b=Math.max(o.b,pc(r)); });
   const L=Object.values(G), a=k=>Math.round(L.reduce((n,o)=>n+o[k],0)/L.length);
   return `<h2 class="s">🎧 듣기 딕테이션 (받아쓰기)</h2>
   <div class="card" style="padding:15px 18px;font-size:13.5px;line-height:1.8"><b>${L.length}문항을 듣고 받아썼어요 · 처음 ${a("f")}점${a("b")>a("f")?` → 다시 듣고 ${a("b")}점`:""}</b><br>
     ${L.map(o=>`${esc(o.q)}번${o.m==="f"?" 통문장":""} ${o.f}${o.b>o.f?` → ${o.b}`:""}점`).join(" · ")}
-    <div style="font-size:11.5px;color:var(--ink-3)">연습 기록이라 시험 정답률에는 넣지 않았어요.</div></div>`; }
+    <div style="font-size:11.5px;color:var(--ink-3)">연습 기록이라 시험 정답률에는 넣지 않았어요.</div></div>`+msHTML(D,day); }
 function renderHwOnly(D, HW, day, allDays){
   const TD=day===dkey(new Date())?"오늘":"이날";
   const H0=hwBlock(HW,day,TD);
