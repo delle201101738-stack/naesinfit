@@ -579,6 +579,7 @@ function reportHTML(){
     <a class="btn" href="${RPG()}?exam=${EX.id}" target="_blank" rel="noopener"${lk}>${isMon()?"💌 월말 편지 보기 · 링크 보내기":"📄 전체 보기 · 합본 PDF"}</a>
     ${isMon()?"":`<a class="btn pri" href="${RPG()}?exam=${EX.id}&auto=zip" target="_blank" rel="noopener"${lk}>🖨 일괄 생성 (ZIP)</a>`}
     <button class="btn" id="r-links"${open?"":" disabled"}>🔗 학부모 링크 모두 복사</button></div>
+    ${isMon()?`<label style="display:block;margin-top:10px;font-size:13.5px"><input type="checkbox" id="r-pool"${EX.cfg.pool?" checked":""}> <b>같은 시험을 본 다른 반과 합쳐서 석차·평균 내기</b> <span class="note">월말 편지에만 적용돼요. 이 화면의 평균·석차는 이 반만 계산한 거예요.</span></label>`:""}
     ${RP.log?`<div class="log">${esc(RP.log)}</div>`:""}</div>
   <div class="card" style="margin-top:12px"><table><thead><tr><th>학생</th><th>점수</th><th>석차</th><th>등급</th><th>코멘트</th><th></th></tr></thead><tbody>
   ${done.map(s=>`<tr><td><b>${esc(s.student)}</b></td><td class="num">${sc[s.student]?sc[s.student].score:""}/${STATS.total}</td><td class="num">${sc[s.student]?sc[s.student].rank+"등":""}</td><td>${sc[s.student]?esc(sc[s.student].grade):""}</td>
@@ -595,6 +596,8 @@ async function aiComments(){
 }
 
 /* ───────── 이벤트 ───────── */
+document.addEventListener("change",async e=>{ if(e.target.id!=="r-pool") return; const v=e.target.checked; e.target.disabled=true;
+  try{ await saveExam({pool:v},true); toast(v?"다른 반과 합쳐서 석차·평균을 내요":"이 반만으로 석차·평균을 내요",3000); }catch(err){ EX.cfg.pool=!v; toast(err.message,4000); } render(); });
 document.addEventListener("change",async e=>{ if(e.target.id!=="f-mon") return; const f=e.target.files[0]; e.target.value=""; if(!f) return;   // 🗓 월말평가 문항 파일 → 이 반 시험으로
   try{ const P=JSON.parse(await f.text()); if(!Array.isArray(P.items)||!P.items.length||!P.month) throw new Error("월말평가 등록 파일이 아니에요");
     const j=await mock({action:"exam.save",class_id:CUR,title:P.title,day:today(),cfg:{kind:"monthly",month:P.month,src:P.src,readNote:P.readNote,units:P.units,grade:{mode:"score",cuts:[]},items:P.items,areaMode:"auto"}});
