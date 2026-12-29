@@ -36,9 +36,30 @@ function sincerity(M, st) {
   return { idx, hwPct: hp, hwN: hw.length, hwDone: hw.filter(h => h.v >= 1).length, attPct: ap, on: n("on"), late: n("late"), absent: n("absent"), etc: n("etc"), hw, at };
 }
 
-/* 학생 한 명 */
-export async function monthlyData(exam, sheets, student, M, S) {
-  S = S || scoreExam(exam, sheets); M = M || await loadMonth(exam);
+/* 석차·평균을 낼 묶음. cfg.pool이 켜져 있으면 같은 달에 같은 문항·정답으로 본 다른 반의 확정 답안과 한 달 기록까지 합침 */
+const sig = e => JSON.stringify(((e.cfg || {}).items || []).map(i => [String(i.n), String(i.a || ""), Number(i.p) || 0, i.g || "", i.fx || "", i.fo || ""]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+export async function prepMonth(exam, sheets) {
+  const M = await loadMonth(exam); if (!(exam.cfg || {}).pool) return { S: scoreExam(exam, sheets), M, pool: null };
+  const cand = await sql`select e.*, c.name as cls from mock_exams e left join hw_classes c on c.id = e.class_id where e.cfg->>'kind' = 'monthly' and e.id <> ${exam.id} and e.class_id <> ${exam.class_id} order by e.day, e.id`;
+  const mine = sig(exam), own = sheets.filter(s => s.confirmed), seen = new Set(own.map(s => s.student)), all = [...own], by = [{ cls: exam.cls || "", n: own.length, day: exam.day }], skip = [];
+  for (const e of cand.filter(e => ((e.cfg || {}).month || String(e.day).slice(0, 7)) === M.m)) {
+    if (sig(e) !== mine) { if (e.title === exam.title) skip.push(e.cls || ""); continue; }   // 문항·정답·배점이 하나라도 다르면 합치지 않음
+    const sh = (await sql`select student, marks, subs, confirmed from mock_sheets where exam_id = ${e.id} and confirmed`).filter(s => !seen.has(s.student)); if (!sh.length) continue;
+    sh.forEach(s => { seen.add(s.student); all.push(s); }); by.push({ cls: e.cls || "", n: sh.length, day: e.day });
+    const O = await loadMonth(e), had = new Set(M.mem);
+    M.tries = M.tries.concat(O.tries.filter(t => !had.has(t.student))); M.att = M.att.concat(O.att); M.hw = M.hw.concat(O.hw); M.mem = [...new Set(M.mem.concat(O.mem))];
+  }
+  if (by.length > 1) { M.group = M.mem; by.sort((a, b) => String(a.day).localeCompare(String(b.day))); }
+  return { S: scoreExam(exam, all), M, pool: by.length > 1 ? { n: all.length, by: by.map(({ cls, n }) => ({ cls, n })) } : null, skip };
+}
+/* 두 반을 합쳤으면 '반 평균'을 '전체 평균'으로 */
+const poolWord = s => String(s).replace(/반 친구/g, "예비고1 친구").replace(/반에서 /g, "전체에서 ").replace(/(^|[^가-힣])반(?= )/g, "$1전체");
+const deepWord = v => (typeof v === "string" ? poolWord(v) : Array.isArray(v) ? v.map(deepWord) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deepWord(x)])) : v);
+
+/* 학생 한 명. X = prepMonth 결과(여러 명을 한 번에 만들 때) */
+export async function monthlyData(exam, sheets, student, X) {
+  X = X || await prepMonth(exam, sheets); const { S, M, pool } = X;
+  if (!sheets.some(s => s.confirmed && s.student === student)) return null;
   const me = S.per.find(p => p.student === student); if (!me) return null;
   const nm = kid(student), mon = +M.m.slice(5), num = v => Number(v) || 0;
   const P = r => (PARTS.includes(r.it.g) ? r.it.g : "듣기·독해");
@@ -69,7 +90,7 @@ export async function monthlyData(exam, sheets, student, M, S) {
 
   // ── 한 달 기록 ──
   const inM = d => String(d).slice(0, 7) === M.m;
-  const dts = (await dtStand(student).catch(() => [])).filter(d => (!M.cls || d.cls === M.cls) && inM(d.day) && d.done).map(d => ({ no: d.no, day: d.day, p: d.p100, avg: d.avg100, rank: d.rank, n: d.n })).sort((a, b) => a.day.localeCompare(b.day) || a.no.localeCompare(b.no));
+  const dts = (await dtStand(student, null, M.group).catch(() => [])).filter(d => (M.group || !M.cls || d.cls === M.cls) && inM(d.day) && d.done).map(d => ({ no: d.no, day: d.day, p: d.p100, avg: d.avg100, rank: d.rank, n: d.n })).sort((a, b) => a.day.localeCompare(b.day) || a.no.localeCompare(b.no));
   const dtAvg = avg(dts.map(d => d.p)), dtCls = avg(dts.map(d => d.avg).filter(v => v != null));
   let grow = null; if (dts.length >= 4) { const h = Math.floor(dts.length / 2), g = L => avg(L.map(d => d.p - (d.avg ?? 0))); grow = { raw: r1(avg(dts.slice(-h).map(d => d.p)) - avg(dts.slice(0, h).map(d => d.p))), rel: r1(g(dts.slice(-h)) - g(dts.slice(0, h))) }; }
   const sin = sincerity(M, student), clsSin = avg(M.mem.map(s => sincerity(M, s).idx).filter(v => v != null));
@@ -95,7 +116,9 @@ export async function monthlyData(exam, sheets, student, M, S) {
     exam: { id: +exam.id, title: exam.title, day: exam.day, cls: exam.cls || "", academy: (exam.cfg || {}).academy || "헤이즐 영어", nQ: S.items.length, src: (exam.cfg || {}).src || "", readNote: (exam.cfg || {}).readNote || "" },
     n: S.n, parts, mean: myMean, clsMean: avg(means), top: means.length ? Math.max(...means) : null, dist: means.slice().sort((a, b) => a - b), kinds, rank: 1 + means.filter(v => v > myMean).length, showRank: (exam.cfg || {}).showRank !== false,
     read, vocab, units, same, vari, shine, first, blank, ach, sinc, month, comment: me.sh.comment || {} };
+  d.pool = pool; d.poolSkip = X.skip || [];
   d.origin = originNote(d); d.title = monthTitle(d); d.plan = planOf(d); d.talk = talkOf(d); d.notes = Object.fromEntries(d.parts.map(p => [p.k, areaNote(d, p)])); d.template = letter(d);
+  if (pool) for (const k of ["origin", "title", "plan", "talk", "notes", "template"]) d[k] = deepWord(d[k]);
   return d;
 }
 

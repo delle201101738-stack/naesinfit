@@ -246,7 +246,7 @@ async function moPage(req, res, u) {
       const Mo = isMonthly(e) ? await monthlyData(e, sh, m.student) : null, R = e && !Mo ? await reportData(e, sh, m.student, e.cls) : null;
       if (Mo) {
         title = `${Mo.name} · 헤이즐쌤의 ${Mo.month.mon}월 월말 편지`; desc = `[필독] ${Mo.month.mon}월 월말평가 TEST 결과입니다. 반드시 확인해 주세요!`;
-        ssr = `<h1>${esc(title)}</h1><p>${esc(desc)}</p><p>${esc(String((Mo.comment && Mo.comment.body) || Mo.template)).replace(/\n/g, "<br>")}</p><h2>월말평가</h2><ul>${Mo.parts.map(p => `<li>${esc(p.k)}: ${p.pct}점 (반 평균 ${p.cls}점)</li>`).join("")}</ul><p>성취도 ${Mo.ach.idx}${Mo.sinc.idx != null ? ` · 성실도 ${Mo.sinc.idx}` : ""}</p>`;
+        ssr = `<h1>${esc(title)}</h1><p>${esc(desc)}</p><p>${esc(String((Mo.comment && Mo.comment.body) || Mo.template)).replace(/\n/g, "<br>")}</p><h2>월말평가</h2><ul>${Mo.parts.map(p => `<li>${esc(p.k)}: ${p.pct}점 (${Mo.pool ? "전체" : "반"} 평균 ${p.cls}점)</li>`).join("")}</ul><p>성취도 ${Mo.ach.idx}${Mo.sinc.idx != null ? ` · 성실도 ${Mo.sinc.idx}` : ""}</p>`;
       } else
       if (!R) ssr = "<p>아직 성적표가 없어요.</p>";
       else {

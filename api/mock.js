@@ -1,6 +1,6 @@
 // 동형모고 OMR 리포트 — 시험 만들기 · 정답(AI 추출·검수) · OMR 기록 · 서술형 AI 채점 · AI 코멘트 · 학부모 열람
 import { sql, ensure, readBody, checkPin, pinError, tokenFor } from "./_db.js";
-import { isMonthly, loadMonth, monthlyData } from "./_monthly.js";
+import { isMonthly, prepMonth, monthlyData } from "./_monthly.js";
 import { CUT5, ensureMock, KINDS, KIND_AREA, AREAS_ALL, BLUEPRINT45, baseName, scoreExam, reportData, loadExam, gradeOf, syncMock, backfillMock } from "./_mock.js";
 
 const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -138,8 +138,8 @@ export default async function handler(req, res) {
         const e = await loadExam(id); if (!e) return res.status(404).json({ error: "시험이 없어요" });
         const sh = await sql`select student, marks, subs, confirmed, comment from mock_sheets where exam_id = ${id}`;
         const only = T(u.searchParams.get("student"), 20);
-        const list = [], mon = isMonthly(e), M = mon ? await loadMonth(e) : null, SM = mon ? scoreExam(e, sh) : null;
-        for (const s of sh.filter(x => x.confirmed && (!only || x.student === only)).sort((a, b) => a.student.localeCompare(b.student, "ko"))) { const d = mon ? await monthlyData(e, sh, s.student, M, SM) : await reportData(e, sh, s.student, e.cls); if (d) list.push(d); }
+        const list = [], mon = isMonthly(e), X = mon ? await prepMonth(e, sh) : null;
+        for (const s of sh.filter(x => x.confirmed && (!only || x.student === only)).sort((a, b) => a.student.localeCompare(b.student, "ko"))) { const d = mon ? await monthlyData(e, sh, s.student, X) : await reportData(e, sh, s.student, e.cls); if (d) list.push(d); }
         const tk = await tokenFor(list.map(d => d.student));
         list.forEach(d => { d.token = tk[d.student]; });
         return res.status(200).json({ ok: true, list, ai: !!process.env.ANTHROPIC_API_KEY });
@@ -164,7 +164,7 @@ export default async function handler(req, res) {
         if (b.cfg && b.cfg.items) c.items = cleanItems(b.cfg.items);
         c.academy = T(c.academy, 30) || "헤이즐 영어";
         c.areaMode = ["lvl", "auto"].includes(c.areaMode) ? c.areaMode : "csat";
-        if (c.kind !== "monthly") delete c.kind; else { c.areaMode = "auto"; if (!/^\d{4}-\d{2}$/.test(c.month || "")) c.month = day.slice(0, 7); }
+        if (c.kind !== "monthly") delete c.kind; else { c.areaMode = "auto"; c.pool = !!c.pool; if (!/^\d{4}-\d{2}$/.test(c.month || "")) c.month = day.slice(0, 7); }
         c.grade = { mode: ["csat", "cut", "score"].includes((c.grade || {}).mode) ? c.grade.mode : "cut", cuts: ((c.grade || {}).cuts || []).map(Number).filter(x => x > 0).slice(0, 9) };
         if (c.grade.mode === "cut" && !c.grade.cuts.length) c.grade.cuts = CUT5.slice();
         await withRoster(cid, c);
@@ -290,7 +290,7 @@ export default async function handler(req, res) {
         if (isMonthly(e)) {   // 월말평가 편지
           const d = await monthlyData(e, sh, st); if (!d) return res.status(400).json({ error: "확정된 OMR이 없어요" });
           try {
-            const body = await writeBody(SYS_LETTER, `학생을 부르는 말: ${d.kid}\n이 달의 이름: ${d.title.t} (${d.title.s})\n세 영역(점수/반평균): ${d.parts.map(p => `${p.k} ${p.pct}/${p.cls}`).join(", ")}\n성취도 ${d.ach.idx} · 성실도 ${d.sinc.idx ?? "기록 없음"}\n편지 초안:\n${d.template}`);
+            const body = await writeBody(SYS_LETTER, `학생을 부르는 말: ${d.kid}\n이 달의 이름: ${d.title.t} (${d.title.s})\n세 영역(점수/${d.pool ? "예비고1 전체 평균" : "반평균"}): ${d.parts.map(p => `${p.k} ${p.pct}/${p.cls}`).join(", ")}\n성취도 ${d.ach.idx} · 성실도 ${d.sinc.idx ?? "기록 없음"}\n편지 초안:\n${d.template}`);
             const c = { title: "", body: T(body, 4000).replace(/\*\*/g, ""), src: "ai" };
             await sql`update mock_sheets set comment = ${JSON.stringify(c)}::jsonb where exam_id = ${id} and student = ${st}`;
             return res.status(200).json({ ok: true, comment: c });

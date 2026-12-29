@@ -255,11 +255,11 @@ export function pinError(g) {
 /* 📝 예비고1 데일리테스트 총점·반 석차 (누적)
    회차(unit_id가 dt로 시작)마다 학생별 '처음 본 날'의 영역 최고 점수를 더함('맞게 썼어요' 정정 포함, 다른 날 재응시는 제외) — 재시험·오답노트는 빼고, 그 영역 전체 길이(가장 긴 total)로 본 기록만.
    반(hw_members)마다 모든 영역을 본 학생끼리 석차(동점은 같은 등수). unitId를 주면 그 회차만. */
-export async function dtStand(student, unitId) {
-  const cls = await sql`select c.id, c.name from hw_members m join hw_classes c on c.id = m.class_id where m.student = ${student}`;
+export async function dtStand(student, unitId, group) {   // group = 여러 반을 합칠 때 학생 이름 모음 → 그 학생들끼리 석차·평균
+  const cls = group ? [{ id: 0, name: "전체" }] : await sql`select c.id, c.name from hw_members m join hw_classes c on c.id = m.class_id where m.student = ${student}`;
   if (!cls.length) return [];
   const ids = cls.map(c => Number(c.id));
-  const mem = await sql`select class_id, student from hw_members where class_id = any(${ids})`;
+  const mem = group ? group.map(s => ({ class_id: 0, student: s })) : await sql`select class_id, student from hw_members where class_id = any(${ids})`;
   const names = [...new Set(mem.map(m => m.student).concat([student]))];
   const rows = await sql`
     with x as (
