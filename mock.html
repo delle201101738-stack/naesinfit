@@ -446,6 +446,16 @@ function qEdit(n){
     <div class="row" style="margin-top:6px"><button class="btn sm pri" data-pk-save="${esc(n)}">저장</button></div></div>`;
   $("#q-edit").dataset.sel=cur.join(",");
 }
+/* 같은 시험을 본 다른 반의 OMR도 받기 — 문항 번호·종류·정답이 모두 같은 시험만 (반을 바꿔 인쇄해도 다시 안 봐도 되게) */
+const twinSig=l=>JSON.stringify(l.map(i=>[String(i.n),i.t==="s"?"s":"o",String(i.a||"").replace(/\s/g,"")])), omrSig=l=>JSON.stringify(l.map(i=>[String(i.n),i.t==="s"?"s":"o"]));
+async function twinExams(){
+  const its=items(); if(!its.length||!its.some(i=>i.a)) return [];
+  const near=d=>Math.abs(new Date(d)-new Date(EX.day))<=31*864e5, out=[];
+  const L=((await api("/api/mock?list=1")).exams||[]).filter(e=>+e.id!==+EX.id&&+e.class_id!==CUR&&e.nItems===its.length&&near(e.day)&&+e.id%64!==+EX.id%64).slice(0,8);
+  for(const e of L){ const x=(await api(`/api/mock?exam=${e.id}`)).exam, xi=(x.cfg||{}).items||[], xo=((x.cfg||{}).omr||{}).items||xi;
+    if(twinSig(xi)===twinSig(its)&&omrSig(xo)===omrSig(omrItems())) out.push({id:+e.id,cls:e.cls||"다른 반"}); }
+  return out;
+}
 async function handleFiles(files){
   if(!files.length) return;
   if(!EX.cfg.omr) { toast("② OMR 뽑기에서 OMR을 먼저 만들어 주세요 (양식 기준이 필요해요)",4000); return; }
@@ -456,12 +466,14 @@ async function handleFiles(files){
     log(`파일 ${files.length}개를 여는 중…`);
     const cs=await OMR.filesToCanvases([...files]); SCAN.n=cs.length; log(`${cs.length}장 읽기 시작`);
     const ro=roster(), nAk=n=>String((items().find(i=>i.n===n)||{}).a||"").split(/[,\s/]+/).filter(Boolean).length||1, lay={id:EX.id,items:omrItems().map(x=>({...x,na:nAk(x.n)}))}; let ok=0, bad=0;
+    const twins=await twinExams().catch(()=>[]), used={}, twinOf=info=>twins.find(t=>t.id%64===info.exam6);
     for(const {c,name} of cs){
       await new Promise(r=>setTimeout(r,20));
-      const R=OMR.readSheet(c,info=>info.exam6===EX.id%64?lay:null); SCAN.done++;
+      const R=OMR.readSheet(c,info=>info.exam6===EX.id%64||twinOf(info)?lay:null); SCAN.done++;
       const pe=$(".prog i"); if(pe) pe.style.width=Math.round(SCAN.done/SCAN.n*100)+"%";
       if(!R.ok){ bad++; log(`✗ ${name}: ${R.why}`); continue; }
-      const st=(ro.find(r=>r.code===R.code)||{}).student;
+      const tw=R.exam6===EX.id%64?null:twinOf(R); if(tw) used[tw.cls]=(used[tw.cls]||0)+1;
+      const st=tw?"":(ro.find(r=>r.code===R.code)||{}).student;   // 다른 반 OMR의 학생 번호는 쓰지 않고 이름으로 확인
       const payload=R.kind==="sub"?{kind:"sub",subs:Object.fromEntries(R.subs.map(x=>[x.n,{img:x.img}]))}
         :{kind:"obj",marks:Object.fromEntries(R.ns.map((n,i)=>[n,R.marks[i]])),flags:Object.fromEntries(R.ns.map((n,i)=>[n,R.flags[i]])),img:R.img};
       if(!st){ PENDING.push({name,img:R.img,nameImg:R.nameImg,kind:R.kind,payload,guess:"",read:""}); log(`· ${name}: 손글씨 이름 OMR${R.kind==="sub"?" (서술형 답안지)":""}`); continue; }
@@ -469,6 +481,7 @@ async function handleFiles(files){
       const fl=R.flags?R.flags.filter(f=>f&&f!=="blank").length:0; ok++;
       log(`✓ ${name} → ${st}${R.kind==="sub"?" 서술형 답안지":""}${fl?` (확인할 칸 ${fl})`:""}${R.viaQR?" · QR로 찾음":""}`);
     }
+    Object.entries(used).forEach(([k,n])=>log(`ℹ️ ${n}장은 '${k}'용으로 뽑은 OMR이에요. 문항·정답이 같아서 '${cls().name||"이 반"}' 답안으로 받았어요.`));
     const todo=PENDING.filter(p=>!p.guess&&p.nameImg);
     if(todo.length&&AI){ log(`🤖 손글씨 이름 ${todo.length}장 읽는 중…`);
       for(let i=0;i<todo.length;i+=10){ const part=todo.slice(i,i+10);
