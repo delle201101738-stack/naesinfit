@@ -164,7 +164,7 @@ export default async function handler(req, res) {
         if (b.cfg && b.cfg.items) c.items = cleanItems(b.cfg.items);
         c.academy = T(c.academy, 30) || "헤이즐 영어";
         c.areaMode = ["lvl", "auto"].includes(c.areaMode) ? c.areaMode : "csat";
-        if (c.kind !== "monthly") delete c.kind; else { c.areaMode = "auto"; c.pool = !!c.pool; if (!/^\d{4}-\d{2}$/.test(c.month || "")) c.month = day.slice(0, 7); }
+        if (c.kind !== "monthly") delete c.kind; else { c.areaMode = "auto"; c.pool = !!c.pool; if (Array.isArray(c.late) && c.late.length) c.late = c.late.map(s => T(s, 20)).filter(Boolean); else delete c.late; if (!/^\d{4}-\d{2}$/.test(c.month || "")) c.month = day.slice(0, 7); }
         c.grade = { mode: ["csat", "cut", "score"].includes((c.grade || {}).mode) ? c.grade.mode : "cut", cuts: ((c.grade || {}).cuts || []).map(Number).filter(x => x > 0).slice(0, 9) };
         if (c.grade.mode === "cut" && !c.grade.cuts.length) c.grade.cuts = CUT5.slice();
         await withRoster(cid, c);

@@ -38,13 +38,20 @@ function sincerity(M, st) {
 
 /* 석차·평균을 낼 묶음. cfg.pool이 켜져 있으면 같은 달에 같은 문항·정답으로 본 다른 반의 확정 답안과 한 달 기록까지 합침 */
 const sig = e => JSON.stringify(((e.cfg || {}).items || []).map(i => [String(i.n), String(i.a || ""), Number(i.p) || 0, i.g || "", i.fx || "", i.fo || ""]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+// cfg.late = 편지를 보낸 뒤 늦게 등록한 학생. 그 학생 편지에만 그 답안을 넣고, 다른 학생들의 석차·평균은 처음 보낸 그대로 둠
+const lateOf = e => (Array.isArray((e.cfg || {}).late) ? e.cfg.late : []);
 export async function prepMonth(exam, sheets) {
+  const own = lateOf(exam), X = await prepBase(exam, sheets.filter(s => !own.includes(s.student)));
+  if (own.length) { X.late = {}; for (const st of own) if (sheets.some(s => s.confirmed && s.student === st)) X.late[st] = await prepBase(exam, sheets.filter(s => s.student === st || !own.includes(s.student))); }
+  return X;
+}
+async function prepBase(exam, sheets) {
   const M = await loadMonth(exam); if (!(exam.cfg || {}).pool) return { S: scoreExam(exam, sheets), M, pool: null };
   const cand = await sql`select e.*, c.name as cls from mock_exams e left join hw_classes c on c.id = e.class_id where e.cfg->>'kind' = 'monthly' and e.id <> ${exam.id} and e.class_id <> ${exam.class_id} order by e.day, e.id`;
   const mine = sig(exam), own = sheets.filter(s => s.confirmed), seen = new Set(own.map(s => s.student)), all = [...own], by = [{ cls: exam.cls || "", n: own.length, day: exam.day }], skip = [];
   for (const e of cand.filter(e => ((e.cfg || {}).month || String(e.day).slice(0, 7)) === M.m)) {
     if (sig(e) !== mine) { if (e.title === exam.title) skip.push(e.cls || ""); continue; }   // 문항·정답·배점이 하나라도 다르면 합치지 않음
-    const sh = (await sql`select student, marks, subs, confirmed from mock_sheets where exam_id = ${e.id} and confirmed`).filter(s => !seen.has(s.student)); if (!sh.length) continue;
+    const sh = (await sql`select student, marks, subs, confirmed from mock_sheets where exam_id = ${e.id} and confirmed`).filter(s => !seen.has(s.student) && !lateOf(e).includes(s.student)); if (!sh.length) continue;
     sh.forEach(s => { seen.add(s.student); all.push(s); }); by.push({ cls: e.cls || "", n: sh.length, day: e.day });
     const O = await loadMonth(e), had = new Set(M.mem);
     M.tries = M.tries.concat(O.tries.filter(t => !had.has(t.student))); M.att = M.att.concat(O.att); M.hw = M.hw.concat(O.hw); M.mem = [...new Set(M.mem.concat(O.mem))];
@@ -58,7 +65,7 @@ const deepWord = v => (typeof v === "string" ? poolWord(v) : Array.isArray(v) ? 
 
 /* 학생 한 명. X = prepMonth 결과(여러 명을 한 번에 만들 때) */
 export async function monthlyData(exam, sheets, student, X) {
-  X = X || await prepMonth(exam, sheets); const { S, M, pool } = X;
+  X = X || await prepMonth(exam, sheets); X = (X.late && X.late[student]) || X; const { S, M, pool } = X;
   if (!sheets.some(s => s.confirmed && s.student === student)) return null;
   const me = S.per.find(p => p.student === student); if (!me) return null;
   const nm = kid(student), mon = +M.m.slice(5), num = v => Number(v) || 0;
