@@ -74,9 +74,13 @@ let U=null;try{const r=await fetch('content/'+UNIT+'.json',{cache:'no-store'});i
 const op=U&&U.open&&U.open[CLS],locked=!!op&&(op==='closed'||Date.now()<Date.parse(op));
 if(!U||locked){for(const e of document.querySelectorAll('#nav,#bar,main'))e.hidden=true;if(locked){$('lock').hidden=false;$('lock').textContent='🔒 '+(op==='closed'?U.lockMsg||'아직 열리지 않았어요':(d=>`월말평가가 끝난 뒤 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 저녁 ${d.getUTCHours()%12||12}시부터 열려요`)(new Date(Date.parse(op)+9*3600e3)))}$('name').textContent=NAME}
 else{
-const D=U.qs,KEY='naesinfit.dict.'+UNIT+'.'+NAME;
+// 월말평가 솔루션에서 들어오면(?sol=1&l=3,7) 그 문항만 보여 줌
+const P=new URLSearchParams(location.search),SOL=P.get('sol')==='1',LS=(P.get('l')||'').split(',').filter(Boolean),D=SOL&&U.qs.some(q=>LS.includes(q.id))?U.qs.filter(q=>LS.includes(q.id)):U.qs;
+if(SOL){document.querySelector('h1').textContent='월말평가 듣기 솔루션';document.querySelector('header p').textContent=D.length<U.qs.length?`내가 틀린 듣기 ${D.length}개 · 듣고, 쓰고, 바로 채점`:'듣고, 쓰고, 바로 채점';const h=document.querySelector('#who a');h.href='./solution#l';h.textContent='← 듣기 목록'}
+const KEY='naesinfit.dict.'+UNIT+'.'+NAME;
 let S={mode:'b',q:D[0].id,rec:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(SOL&&D.some(q=>q.id===P.get('q')))S.q=P.get('q');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const Q=()=>D.find(x=>x.id===S.q)||D[0];
@@ -150,7 +154,8 @@ function draw(){const q=Q(),r=rec();nav();
     return`<div class="s" data-i="${i}"><button class="p" aria-label="${i+1}번째 문장 듣기">▶</button><div>${body}</div>${!r.g&&cs.length?`<button class="h" ${r.h[i]?'disabled':''}>${r.h[i]?'힌트 씀':'첫 글자'}</button>`:''}</div>`}).join('');
   $('ex').innerHTML=r.g?q.ex.map(([a,b])=>`<li><b>${esc(a)}</b><br>${esc(b)}</li>`).join(''):'';
   foot();paint()}
-function foot(){const r=rec(),q=Q(),g=!!r.g;$('grade').hidden=g;$('reset').hidden=!g;$('again').hidden=!g||r.last[0]===r.last[1];
+const lastQ=()=>SOL&&D.at(-1).id===S.q;
+function foot(){const r=rec(),q=Q(),g=!!r.g;$('next').textContent=lastQ()?'듣기 목록으로 →':'다음 문항 →';$('grade').hidden=g;$('reset').hidden=!g;$('again').hidden=!g||r.last[0]===r.last[1];
   if(g){const h=Object.keys(r.h).length;$('score').innerHTML=`${pct(r.last)}점 <small>${r.last[1]}단어 중 ${r.last[0]}개 맞음 · 첫 점수 ${pct(r.first)}점${h?' · 힌트 '+h+'문장':''}</small>`}
   else{const c=q.s.flatMap((s,i)=>cells(s,i)),n=c.filter(([k])=>(r.v[k]||'').trim()).length;$('score').innerHTML=`${n} / ${c.length} <small>${S.mode==='b'?'채운 빈칸':'쓴 문장'}</small>`}}
 function go(id){S.q=id;save();draw();load();$('copyBox').hidden=true}
@@ -168,7 +173,7 @@ $('grade').onclick=()=>{const r=rec(),q=Q();if(!Object.values(r.v).some(v=>(v||'
   stop();r.last=tally(q,r);r.first??=r.last;r.miss??=q.s.map((s,i)=>cells(s,i).some(([k,t])=>!cellOk(t,r.v[k]))?i:-1).filter(i=>i>=0);r.g=1;save();draw();report(q,r)};
 $('again').onclick=()=>{const r=rec();Q().s.forEach((s,i)=>cells(s,i).forEach(([k,t])=>{if(!cellOk(t,r.v[k]))r.v[k]=''}));r.g=0;save();draw();const f=[...$('list').querySelectorAll('[data-c]')].find(x=>!x.value);if(f){f.scrollIntoView({block:'center'});f.focus()}};
 $('reset').onclick=()=>{const r=rec();r.v={};r.h={};r.g=0;save();draw();scrollTo(0,0)};
-$('next').onclick=()=>{go(D[(D.findIndex(q=>q.id===S.q)+1)%D.length].id);scrollTo(0,0)};
+$('next').onclick=()=>{if(lastQ()){location.href='./solution#l';return}go(D[(D.findIndex(q=>q.id===S.q)+1)%D.length].id);scrollTo(0,0)};
 $('name').textContent=NAME?NAME+(CLS?' · '+CLS:''):'';
 if(!NAME)$('sent').innerHTML='<a href="./">스터디로그에 이름을 넣고 들어오면</a> 점수가 선생님께 가요.';
 /* ---------- 선생님께 전송 (끊기면 보관했다가 다시) ---------- */

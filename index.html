@@ -3759,7 +3759,7 @@ function qpkView(g,QPM){   // 예비고1 큰 메뉴·세부 화면 → {mode,tit
       <span class="ci" style="background:var(--cat-1-s);color:var(--cat-1);font-size:22px">🆕</span>
       <span style="flex:1"><span class="t" style="font-size:17px">신규 레벨테스트</span><span class="s">⏱ ${u.lvMin||15}분 · ${u.total}문항</span></span><span style="font-size:22px;color:var(--ink-3)">›</span></button>`).join("");
   else if(QPM==="mo") list=`<div class="sec" style="margin-top:6px"><h2>12월 월말평가</h2><span class="more">틀린 부분 다시 공부하기</span></div>`
-      +LINKCARD("dictation","🎧","cat-1","듣기 딕테이션","1~17번 · 한 문장씩 듣고 받아쓰기")
+      +LINKCARD("solution#l","🎧","cat-1","듣기 솔루션","내가 틀린 듣기만 · 한 문장씩 듣고 받아쓰기")
       +LINKCARD("solution#r","📕","cat-2","독해 솔루션","틀린 것 중 5개만 골라서 · 구문분석 · 단어 · 직독직해")
       +LINKCARD("solution#g","📘","cat-1","어법 솔루션","많이 틀린 타깃 어법 3개 미션 · 개념 · 10문장씩 고치기")
       +LINKCARD("solution#v","📗","cat-4","어휘 솔루션","내가 틀린 단어 · 카드 · 테스트");

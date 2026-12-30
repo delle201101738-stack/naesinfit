@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>월말평가 솔루션</title>
-<meta name="claude:search" content="예비고1 월말평가를 다시 공부하는 페이지. 독해 솔루션은 틀린 번호를 골라 한 문장씩 구문분석과 중요 단어를 보고 4지선다·직독직해로 확인한다. 어법 솔루션은 6단원 개념과 단원마다 10문장 고치기, 어휘 솔루션은 37단어 카드와 시험. 흰 바탕에 빨강·파랑·초록.">
+<meta name="claude:search" content="예비고1 월말평가를 다시 공부하는 페이지. 듣기는 틀린 문항만 받아쓰기, 독해 솔루션은 틀린 번호를 골라 한 문장씩 구문분석과 중요 단어를 보고 4지선다·직독직해로 확인한다. 어법 솔루션은 6단원 개념과 단원마다 10문장 고치기, 어휘 솔루션은 37단어 카드와 시험. 흰 바탕에 주황·빨강·파랑·초록.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101114);--ink:light-dark(#14151a,#f1f1f4);--sub:light-dark(#565a66,#aeb2bf);--line:light-dark(#d9dbe2,#34363f);--c:#E4002B;--ct:light-dark(#c90026,#ff7d92);--ok:light-dark(#00702f,#5fdc96);--no:light-dark(#c90026,#ff8a9a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-body[data-a=g]{--c:#0047BB;--ct:light-dark(#0047BB,#8db4ff)}body[data-a=v]{--c:#00843D;--ct:light-dark(#00702f,#5fdc96)}
+body[data-a=l]{--c:#C94A00;--ct:light-dark(#b84300,#ffa566)}body[data-a=g]{--c:#0047BB;--ct:light-dark(#0047BB,#8db4ff)}body[data-a=v]{--c:#00843D;--ct:light-dark(#00702f,#5fdc96)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 button,input{font:inherit;color:inherit}button{min-height:44px;border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 14px;cursor:pointer}
@@ -18,14 +18,14 @@ h1,h2,h3{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;line-heig
 <style>
 header{background:var(--c);color:#fff}header .w{padding-block:18px 0}h1{font-size:clamp(28px,7vw,42px)}
 #who{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:8px}#who a{color:#fff}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px}#tabs button{border:0;border-radius:10px 10px 0 0;background:#ffffff30;color:#fff;font-weight:700}#tabs [aria-selected=true]{background:var(--bg);color:var(--ct)}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}#tabs button{padding:4px;border:0;border-radius:10px 10px 0 0;background:#ffffff30;color:#fff;font-weight:700}#tabs [aria-selected=true]{background:var(--bg);color:var(--ct)}
 </style>
 <header><div class="w"><div id="who"><a href="./" id="home">← 스터디로그 홈</a><span id="name"></span></div><h1 id="ttl">월말평가 독해 솔루션</h1>
-<div id="tabs" role="tablist"><button role="tab" data-a="r">독해</button><button role="tab" data-a="g">어법</button><button role="tab" data-a="v">어휘</button></div></div></header>
+<div id="tabs" role="tablist"><button role="tab" data-a="l">듣기</button><button role="tab" data-a="r">독해</button><button role="tab" data-a="g">어법</button><button role="tab" data-a="v">어휘</button></div></div></header>
 <style>
 main{padding-block:22px 70px}h2{font-size:26px}h3{font-size:20px;margin:26px 0 8px}p{margin:6px 0}.sub{color:var(--sub);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:14px 0}.grid button{padding:4px 0;font-weight:700;font-size:18px}.grid small{display:block;font-size:13px;font-weight:400;line-height:1.2;color:var(--sub)}.grid .on{background:var(--c);border-color:var(--c);color:#fff}.grid .on small{color:#fff}
-.grid .pk{border-color:var(--c);color:var(--ct)}.grid .okk{opacity:.5;font-weight:400}.li.ms{border-color:var(--c);border-width:3px}.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:10px;padding:12px 16px}.li b{font-family:Jua;font-weight:400;font-size:20px;color:var(--ct);flex:none}.li span{flex:1}.li i{font-style:normal;font-size:14px;color:var(--sub);flex:none}
+.grid .pk{border-color:var(--c);color:var(--ct)}.grid .okk{opacity:.5;font-weight:400}.li.ms{border-color:var(--c);border-width:3px}.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:10px;padding:12px 16px}a.li{border:2px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;min-height:44px}.li b{font-family:Jua;font-weight:400;font-size:20px;color:var(--ct);flex:none}.li span{flex:1}.li i{font-style:normal;font-size:14px;color:var(--sub);flex:none}
 .box{border:2px solid var(--c);border-radius:12px;padding:12px 16px;margin:12px 0}.box b{color:var(--ct)}
 .bar{height:8px;background:var(--line);border-radius:9px;margin:10px 0}.bar i{display:block;height:100%;background:var(--c);border-radius:9px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.row .g{flex:1}
@@ -58,7 +58,7 @@ if(U&&op&&(op==='closed'||Date.now()<Date.parse(op))){$('tabs').hidden=true;app.
 else if(U){
   // 월말평가 OMR에서 이 학생이 틀린 번호를 가져옴. null = 아직 채점 전
   let W=null,name=NAME;
-  if(/claude/.test(location.hostname)){W=['20','21','29','31','34','42','47','53','55','60','62','67','70','79','83','85','89','92','95','97','98','100'];name='예시학생'}
+  if(/claude/.test(location.hostname)){W=['4','9','14','20','21','29','31','34','42','47','53','55','60','62','67','70','79','83','85','89','92','95','97','98','100'];name='예시학생'}
   else if(NAME)try{const r=await fetch(`api/mine?monthly=${U.month}&student=${encodeURIComponent(NAME)}&cls=${encodeURIComponent(CLS)}`,{cache:'no-store'});const j=await r.json();if(Array.isArray(j.wrong))W=j.wrong.map(String)}catch(e){}
   start(W,name)}
 
@@ -72,8 +72,8 @@ const who=esc(WN.replace(/[A-Za-z0-9]+$/,''))||'나',isW=n=>W.includes(String(n)
 const wait=(t,fn)=>`<h2>아직 월말평가 채점 전이에요</h2><p>선생님이 채점을 마치면 <b>내가 틀린 ${t}</b>가 여기에 자동으로 표시돼요.</p><div class="row"><button data-on="wm">먼저 공부할래요 · 직접 고르기</button></div>`;
 const tiles=(L,sub)=>`<div class="grid">${L.map(n=>`<button class="${isW(n)?'on':'okk'}" ${isW(n)?`data-on="jump|${n}"`:'disabled'} aria-label="${n}번 ${isW(n)?'틀림':'맞음'}">${n}<small>${isW(n)?'✕ '+(sub?sub(n):'틀림'):'○ 맞음'}</small></button>`).join('')}</div>`;
 let on={};on.wm=()=>{man=true;tab(S.a)};app.addEventListener('click',e=>{const b=e.target.closest('[data-on]');if(b&&!b.disabled){const[f,...x]=b.dataset.on.split('|');on[f]?.(...x,b)}});
-const TT={r:'월말평가 독해 솔루션',g:'월말평가 어법 솔루션',v:'월말평가 어휘 솔루션'};
-function tab(a){S.a=a;save();document.body.dataset.a=a;$('ttl').textContent=TT[a];document.title=TT[a];document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.a===a));({r:rHome,g:gHome,v:vHome})[a]();top()}
+const TT={l:'월말평가 듣기 솔루션',r:'월말평가 독해 솔루션',g:'월말평가 어법 솔루션',v:'월말평가 어휘 솔루션'};
+function tab(a){S.a=a;save();document.body.dataset.a=a;$('ttl').textContent=TT[a];document.title=TT[a];document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.a===a));({l:lHome,r:rHome,g:gHome,v:vHome})[a]();top()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.a)};
 
 /* 점수 보내기: 듣기 딕테이션과 같은 표에 저장(시험 기록과 분리). mode b=처음, f=재시 */
@@ -88,6 +88,20 @@ function choice(host,items,done){const L=items.map(x=>({...x,o:shuf(x.o)})),pick
   const dr=()=>{host.innerHTML=L.map((x,i)=>`<div class="q" id="q${i}"><b>${i+1}. ${esc(x.h)}</b>${x.sub?`<p>${esc(x.sub)}</p>`:''}<div class="op">${x.o.map((o,k)=>`<button data-c="${i}.${k}" class="${fin?(o===x.a?'y':pick[i]===k?'n':''):pick[i]===k?'p':''}" ${fin?'disabled style="opacity:1"':''}>${esc(o)}</button>`).join('')}</div>${fin&&x.ex&&x.o[pick[i]]!==x.a?`<p class="sub">${esc(x.ex)}</p>`:''}</div>`).join('')+(fin?'':`<div class="row"><span class="g" id="cnt"></span><button class="m" id="cg">채점하기</button></div>`);
     if(!fin){$('cnt').textContent=`${Object.keys(pick).length} / ${L.length}개 골랐어요`;$('cg').disabled=Object.keys(pick).length<L.length;$('cg').onclick=()=>{fin=true;dr();const bad=L.map((x,i)=>x.o[pick[i]]===x.a?-1:x.id).filter(i=>i!==-1);done(L.length-bad.length,L.length,bad)}}};
   host.onclick=e=>{const b=e.target.closest('[data-c]');if(!b||fin)return;const[i,k]=b.dataset.c.split('.').map(Number);pick[i]=k;b.parentNode.querySelectorAll('button').forEach(z=>z.classList.toggle('p',z===b));$('cnt').textContent=`${Object.keys(pick).length} / ${L.length}개 골랐어요`;$('cg').disabled=Object.keys(pick).length<L.length};dr()}
+
+/* ═════ 듣기: 틀린 문항만 딕테이션(dictation.html?sol=1&l=문항들). 점수는 딕테이션이 기기에 남긴 기록을 읽음 ═════ */
+let LD=null;const lN=id=>id.split('-'),lT=q=>lN(q.id).join('·'); // '16-17'은 담화가 하나
+async function lHome(){if(!W&&!man){app.innerHTML=wait('듣기 문제');return}
+  if(!LD){app.innerHTML='<p class="sub">듣기 문항을 불러오는 중이에요…</p>';try{const r=await fetch('content/ld2503.json',{cache:'no-store'});if(!r.ok)throw 0;LD=(await r.json()).qs}catch(e){if(S.a==='l')app.innerHTML='<h2>듣기 문항을 불러오지 못했어요</h2><p>인터넷을 확인하고 새로고침해 주세요.</p>';return}if(S.a!=='l')return}
+  let D={};try{D=(JSON.parse(localStorage.getItem('naesinfit.dict.ld2503.'+NAME)||'{}')||{}).rec||{}}catch(e){}
+  const L=W?LD.filter(q=>lN(q.id).some(isW)):LD;if(!L.length){app.innerHTML=`<h2>${who}, 듣기는 모두 맞혔어요!</h2><p>독해와 어법을 확인해 보세요.</p>`;return}
+  const best=q=>{const a=['b','f'].map(m=>D[m+':'+q.id]).filter(r=>r&&r.last);return a.length?Math.max(...a.map(r=>Math.max(pct(...r.first),pct(...r.last)))):null},ok=q=>best(q)>=90,going=q=>['b','f'].some(m=>Object.values((D[m+':'+q.id]||{}).v||{}).some(Boolean)),
+    d=L.filter(ok).length,ids=L.map(q=>q.id).join(','),href=q=>`dictation?sol=1&l=${ids}&q=${q.id}`;
+  app.innerHTML=(W?`<div class="box"><b>${who}의 듣기 미션</b><h2 style="margin:4px 0">${d===L.length?'미션 완료! 정말 잘했어요':`틀린 듣기 ${L.length}개를 받아쓰세요`}</h2><div class="bar"><i style="width:${d/L.length*100}%"></i></div><b>${d} / ${L.length} 완료</b></div>
+    <p class="sub">한 문장씩 듣고 빈칸을 채우세요. 틀린 칸만 다시 써서 90점 이상이면 완료예요.</p>`:`<h2>듣기 문항을 고르세요</h2><p class="sub">한 문장씩 듣고 빈칸을 채우세요.</p>`)
+    +L.map(q=>{const b=best(q);return`<a class="li" href="${href(q)}"><b>${W?lN(q.id).filter(isW).join('·'):lT(q)}번</b><span><strong>${esc(q.type)}</strong><br><i>${q.s.length}문장 · ${b!=null?`최고 ${b}점`:going(q)?'하던 중':'아직 안 함'}</i></span><i>${ok(q)?'<strong class="good">완료 ✓</strong>':'›'}</i></a>`}).join('')
+    +(W&&L.some(q=>q.id.includes('-'))?'<p class="sub">16·17번은 담화가 하나라서 같이 들어요.</p>':'')}
+addEventListener('pageshow',e=>{if(e.persisted&&S.a==='l')lHome()});
 
 /* ═════ 독해 ═════ */
 const rid=n=>RD.find(q=>q.ids.includes(+n)),lab=q=>q.ids.length>1?q.ids[0]+'~'+q.ids.at(-1):q.id;
@@ -239,6 +253,6 @@ on.vq=re=>{const T=re?V.filter(v=>(S.v.bad||[]).includes(v.no)):vT();
     $('cr').innerHTML=`<div class="box"><b>${c} / ${t}</b> ${bad.length?'틀린 단어의 뜻과 혼동어를 위에서 확인하세요.':'모두 맞혔어요!'}</div><div class="row">${bad.length?`<button class="m g" data-on="vq|re">틀린 단어 재시 · ${S.v.bad.length}개</button>`:''}<button data-on="vb">단어 카드로</button></div>`;$('cr').scrollIntoView({block:'center'})})};
 if(gT.length&&gM()!==(S.gm||0)){S.gm=gM();save();report('M',true,S.gm,gT.length)} // 문장 수가 줄어 미션이 끝난 경우
 window.__s={U,gFix,S};
-const hs=()=>({'#r':'r','#g':'g','#v':'v'})[location.hash];tab(hs()||S.a);addEventListener('hashchange',()=>{const a=hs();if(a&&a!==S.a)tab(a)});
+const hs=()=>({'#l':'l','#r':'r','#g':'g','#v':'v'})[location.hash];tab(hs()||S.a);addEventListener('hashchange',()=>{const a=hs();if(a&&a!==S.a)tab(a)});
 }
 </script></body></html>
