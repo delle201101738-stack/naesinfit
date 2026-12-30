@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>월말평가 솔루션</title>
-<meta name="claude:search" content="예비고1 월말평가를 다시 공부하는 페이지. 독해 솔루션은 틀린 번호를 골라 한 문장씩 구문분석과 중요 단어를 보고 4지선다·직독직해로 확인한다. 어법 솔루션은 6단원 개념과 단원마다 20문장 고치기, 어휘 솔루션은 37단어 카드와 시험. 흰 바탕에 빨강·파랑·초록.">
+<meta name="claude:search" content="예비고1 월말평가를 다시 공부하는 페이지. 독해 솔루션은 틀린 번호를 골라 한 문장씩 구문분석과 중요 단어를 보고 4지선다·직독직해로 확인한다. 어법 솔루션은 6단원 개념과 단원마다 10문장 고치기, 어휘 솔루션은 37단어 카드와 시험. 흰 바탕에 빨강·파랑·초록.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101114);--ink:light-dark(#14151a,#f1f1f4);--sub:light-dark(#565a66,#aeb2bf);--line:light-dark(#d9dbe2,#34363f);--c:#E4002B;--ct:light-dark(#c90026,#ff7d92);--ok:light-dark(#00702f,#5fdc96);--no:light-dark(#c90026,#ff8a9a)}
@@ -25,7 +25,7 @@ header{background:var(--c);color:#fff}header .w{padding-block:18px 0}h1{font-siz
 <style>
 main{padding-block:22px 70px}h2{font-size:26px}h3{font-size:20px;margin:26px 0 8px}p{margin:6px 0}.sub{color:var(--sub);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin:14px 0}.grid button{padding:4px 0;font-weight:700;font-size:18px}.grid small{display:block;font-size:13px;font-weight:400;line-height:1.2;color:var(--sub)}.grid .on{background:var(--c);border-color:var(--c);color:#fff}.grid .on small{color:#fff}
-.grid .okk{opacity:.5;font-weight:400}.li.ms{border-color:var(--c);border-width:3px}.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:10px;padding:12px 16px}.li b{font-family:Jua;font-weight:400;font-size:20px;color:var(--ct);flex:none}.li span{flex:1}.li i{font-style:normal;font-size:14px;color:var(--sub);flex:none}
+.grid .pk{border-color:var(--c);color:var(--ct)}.grid .okk{opacity:.5;font-weight:400}.li.ms{border-color:var(--c);border-width:3px}.li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:10px;padding:12px 16px}.li b{font-family:Jua;font-weight:400;font-size:20px;color:var(--ct);flex:none}.li span{flex:1}.li i{font-style:normal;font-size:14px;color:var(--sub);flex:none}
 .box{border:2px solid var(--c);border-radius:12px;padding:12px 16px;margin:12px 0}.box b{color:var(--ct)}
 .bar{height:8px;background:var(--line);border-radius:9px;margin:10px 0}.bar i{display:block;height:100%;background:var(--c);border-radius:9px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.row .g{flex:1}
@@ -93,18 +93,30 @@ function choice(host,items,done){const L=items.map(x=>({...x,o:shuf(x.o)})),pick
 const rid=n=>RD.find(q=>q.ids.includes(+n)),lab=q=>q.ids.length>1?q.ids[0]+'~'+q.ids.at(-1):q.id;
 const rst=q=>S.rd[q.id]??={};
 function rState(q){const r=rst(q),a=[];if(r.st)a.push('문장 공부 ✓');if(r.w)a.push(`단어 ${r.w[0]}/${r.w[1]}`);if(r.d)a.push(`직독직해 ${r.d[0]}/${r.d[1]}`);return a.join(' · ')||'아직 안 함'}
+// 틀린 지문 중 5개만. 이미 하던 지문은 먼저 넣어 두고(완료한 것부터), 5개 이하로 틀렸으면 전부
+const RMAX=5;
 const RT={41:'제목',42:'어휘',43:'순서',44:'지칭',45:'일치'},rDone=q=>{const r=rst(q);return !!(r.st&&r.w&&r.w[0]===r.w[1]&&r.d)};
+if(W&&!S.rp){const A=RD.filter(q=>q.ids.some(isW)),v=q=>rDone(q)?0:1;S.rp=(A.length<=RMAX?A:A.filter(q=>Object.keys(rst(q)).length).sort((a,b)=>v(a)-v(b)).slice(0,RMAX)).map(q=>q.id);save()}
+on.rp=id=>{const q=rid(id),h=S.rp.includes(id),A=RD.filter(q=>q.ids.some(isW));let m='';if(A.length<=RMAX)return on.ro(id);
+  if(h&&rDone(q))m='이미 완료한 지문이라 뺄 수 없어요.';else if(h)S.rp=S.rp.filter(x=>x!==id);else if(S.rp.length>=RMAX)m=`${RMAX}개까지만 고를 수 있어요. 고른 번호를 하나 빼고 다시 눌러 주세요.`;else S.rp=[...S.rp,id];
+  save();const y=scrollY;rHome();scrollTo(0,y);if(m){$('rmsg').className='badt';$('rmsg').textContent=m}};
 on.jump=n=>S.a==='v'?$('v'+n)?.scrollIntoView({block:'center'}):on.ro(rid(n).id);
 function rHome(){if(!W&&!man){app.innerHTML=wait('문제');return}
-  if(W){const L=RD.filter(q=>q.ids.some(isW)),n=RD.flatMap(q=>q.ids).filter(isW).length,d=L.filter(rDone).length;
-    app.innerHTML=n?`<h2>${who}의 틀린 독해 문제 ${n}개</h2><p class="sub">빨간 번호만 공부하면 돼요. 문장 공부 → 단어 다 맞히기 → 직독직해까지 하면 완료예요.</p>${tiles(RD.flatMap(q=>q.ids),n=>esc(RT[n]||rid(n).type))}
-    <h3>공부할 지문 · ${d} / ${L.length} 완료</h3><div class="bar"><i style="width:${d/L.length*100}%"></i></div>${L.map(q=>`<button class="li" data-on="ro|${q.id}"><b>${q.ids.filter(isW).join('·')}번</b><span>${esc(q.sum)}<br><i>${rState(q)}</i></span><i>${rDone(q)?'<strong class="good">완료 ✓</strong>':'›'}</i></button>`).join('')}`:`<h2>${who}, 독해는 모두 맞혔어요!</h2><p>어법과 어휘를 확인해 보세요.</p>`;return}
+  if(W){const A=RD.filter(q=>q.ids.some(isW)),n=RD.flatMap(q=>q.ids).filter(isW).length;
+    if(!n){app.innerHTML=`<h2>${who}, 독해는 모두 맞혔어요!</h2><p>어법과 어휘를 확인해 보세요.</p>`;return}
+    const goal=Math.min(RMAX,A.length),L=A.filter(q=>S.rp.includes(q.id)),d=L.filter(rDone).length,all=A.length<=RMAX,rest=goal-L.length;
+    app.innerHTML=`<div class="box"><b>${who}의 독해 미션</b><h2 style="margin:4px 0">${d>=goal?'미션 완료! 정말 잘했어요':all?`틀린 지문 ${goal}개를 공부하세요`:`틀린 것 중에서 ${goal}개만 골라 공부하세요`}</h2><div class="bar"><i style="width:${d/goal*100}%"></i></div><b>${d} / ${goal} 완료</b></div>
+    <p class="sub">${all?'빨간 번호가 틀린 문제예요.':`틀린 문제는 ${n}개예요. 공부할 번호를 눌러 빨갛게 만드세요. 다시 누르면 빠져요.`} 문장 공부 → 단어 다 맞히기 → 직독직해까지 하면 완료예요.</p>
+    <div class="grid">${RD.flatMap(q=>q.ids.map(n=>{const w=isW(n),o=w&&S.rp.includes(q.id);return`<button class="${o?'on':w?'pk':'okk'}" ${w?`data-on="rp|${q.id}" aria-pressed="${o}"`:'disabled'} aria-label="${n}번 ${w?(o?'틀림, 골랐음':'틀림'):'맞음'}">${n}<small>${w?(o?'✓ ':'✕ ')+esc(RT[n]||q.type):'○ 맞음'}</small></button>`})).join('')}</div>
+    <p id="rmsg" class="${rest>0?'badt':'sub'}" aria-live="polite">${all?'':rest>0?`${rest}개 더 골라 주세요 (${L.length} / ${goal})`:`${goal}개를 모두 골랐어요. 바꾸려면 고른 번호를 한 번 더 누르세요.`}</p>
+    ${A.some(q=>q.ids.filter(isW).length>1)?'<p class="sub">41·42번, 43~45번은 지문이 같아서 1개로 세요.</p>':''}
+    ${L.length?`<h3>공부할 지문 ${L.length}개</h3>${L.map(q=>`<button class="li" data-on="ro|${q.id}"><b>${q.ids.filter(isW).join('·')}번</b><span>${esc(q.sum)}<br><i>${rState(q)}</i></span><i>${rDone(q)?'<strong class="good">완료 ✓</strong>':'›'}</i></button>`).join('')}`:''}`;return}
   const L=RD.filter(q=>S.rs.includes(q.id));
-  app.innerHTML=`<h2>틀린 문제 번호를 모두 누르세요</h2><p class="sub">고른 문제만 한 문장씩 공부하고, 다음 장에서 단어와 직독직해를 확인해요.</p>
+  app.innerHTML=`<h2>틀린 문제 중 5개만 누르세요</h2><p class="sub">고른 문제만 한 문장씩 공부하고, 다음 장에서 단어와 직독직해를 확인해요.</p>
   <div class="grid">${RD.flatMap(q=>q.ids.map(n=>`<button data-on="rt|${q.id}" class="${S.rs.includes(q.id)?'on':''}" aria-pressed="${S.rs.includes(q.id)}">${n}<small>${esc(q.ids.length>1?{41:'제목',42:'어휘',43:'순서',44:'지칭',45:'일치'}[n]:q.type)}</small></button>`)).join('')}</div>
-  <p class="sub">41·42번, 43~45번은 지문이 같아서 함께 선택돼요.</p>
+  <p class="sub">41·42번, 43~45번은 지문이 같아서 함께 선택돼요. 지문 5개까지 고를 수 있어요.</p>
   ${L.length?`<h3>내가 공부할 지문 ${L.length}개</h3>${L.map(q=>`<button class="li" data-on="ro|${q.id}"><b>${lab(q)}번</b><span>${esc(q.sum)}<br><i>${rState(q)}</i></span><i>›</i></button>`).join('')}`:''}`}
-on.rt=id=>{S.rs=S.rs.includes(id)?S.rs.filter(x=>x!==id):[...S.rs,id];save();const y=scrollY;rHome();scrollTo(0,y)};
+on.rt=id=>{S.rs=S.rs.includes(id)?S.rs.filter(x=>x!==id):S.rs.length<RMAX?[...S.rs,id]:S.rs;save();const y=scrollY;rHome();scrollTo(0,y)};
 on.rh=()=>{rHome();top()};
 let R=null;
 on.ro=id=>{R={q:rid(id),i:0,hide:false,all:false};rRead();top()};
@@ -154,20 +166,22 @@ async function rGrade(){const q=R.q,r=rst(q),L=[];R.dt.forEach((s,a)=>s.d.forEac
 
 /* ═════ 어법 ═════ */
 const gst=u=>S.g[u]??={};
-const gAll=G.flatMap(g=>g.q.map((q,i)=>({...q,u:g.id,k:g.id+'.'+i})));
+// 단원마다 use에 적힌 10문장만 냄(번호는 그대로라 예전 기록과 맞음). 빠진 문장의 남은 오답은 지움
+const gIn=k=>{const[u,i]=k.split('.'),g=G.find(x=>x.id===u);return!!g&&(!g.use||g.use.includes(+i))};S.gw=S.gw.filter(gIn);const gN=G[0].use?G[0].use.length:G[0].q.length;
+const gAll=G.flatMap(g=>g.q.map((q,i)=>({...q,u:g.id,k:g.id+'.'+i}))).filter(q=>gIn(q.k));
 // 미션: 월말평가에서 많이 틀린 타깃 어법 3개 (같으면 앞 단원부터)
 const gW=g=>g.exam.split('·').filter(isW),gT=W?G.map((g,i)=>[g,gW(g).length,i]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).slice(0,3).map(x=>x[0]):[];
 const gLeft=g=>S.gw.filter(k=>k.startsWith(g.id+'.')).length,gDone=g=>!!gst(g.id).f&&!gLeft(g),gM=()=>gT.filter(gDone).length;
-const gCard=(g,big)=>{const r=gst(g.id),w=gLeft(g),e=gW(g);return`<button class="li${big?' ms':''}" data-on="gc|${g.id}"><b>${gDone(g)?'✓':big?gT.indexOf(g)+1:'·'}</b><span><strong>${esc(g.name)}</strong><br><i>월말평가 3문제 ${e.length?`중 <strong class="badt">${e.length}개 틀림</strong> (${e.join('·')}번)`:'모두 맞음'}</i>${big?`<br><i>${r.c?'☑':'☐'} 개념 읽기 &nbsp;${r.f?'☑':'☐'} 20문장 풀기${r.f?` (${r.f[0]}/20)`:''} &nbsp;${gDone(g)?'☑':'☐'} 오답 0개${w?` (남은 오답 ${w})`:''}</i>`:''}</span><i>${gDone(g)?'<strong class="good">완료</strong>':'›'}</i></button>`};
+const gCard=(g,big)=>{const r=gst(g.id),w=gLeft(g),e=gW(g);return`<button class="li${big?' ms':''}" data-on="gc|${g.id}"><b>${gDone(g)?'✓':big?gT.indexOf(g)+1:'·'}</b><span><strong>${esc(g.name)}</strong><br><i>월말평가 3문제 ${e.length?`중 <strong class="badt">${e.length}개 틀림</strong> (${e.join('·')}번)`:'모두 맞음'}</i>${big?`<br><i>${r.c?'☑':'☐'} 개념 읽기 &nbsp;${r.f?'☑':'☐'} ${gN}문장 풀기${r.f?` (${r.f[0]}/${r.f[1]})`:''} &nbsp;${gDone(g)?'☑':'☐'} 오답 0개${w?` (남은 오답 ${w})`:''}</i>`:''}</span><i>${gDone(g)?'<strong class="good">완료</strong>':'›'}</i></button>`};
 function gHome(){if(!W&&!man){app.innerHTML=wait('어법');return}
   if(W){const d=gM(),n=gT.length,o=G.filter(g=>!gT.includes(g));
     app.innerHTML=(n?`<div class="box"><b>${who}의 미션</b><h2 style="margin:4px 0">${d===n?'미션 완료! 정말 잘했어요':`많이 틀린 타깃 어법 ${n}개를 눌러서 완료하세요`}</h2><div class="bar"><i style="width:${d/n*100}%"></i></div><b>${d} / ${n} 완료</b></div>${S.gw.length?`<button class="m" style="width:100%;min-height:54px" data-on="gr">틀린 문장 모아서 재시 · ${S.gw.length}문장</button>`:''}${gT.map(g=>gCard(g,1)).join('')}`:`<h2>${who}, 어법은 모두 맞혔어요!</h2>`)+`<h3>${n?'미션이 아닌 어법':'더 연습하고 싶다면'}</h3><p class="sub">${n?'미션을 끝낸 뒤에 더 하고 싶을 때만 하세요.':''}</p>${o.map(g=>gCard(g)).join('')}`;return}
-  app.innerHTML=`<h2>타깃 어법 6개</h2><p class="sub">월말평가에서 틀린 번호가 있는 단원부터 하세요. 개념을 읽고 20문장을 고쳐요.</p>
+  app.innerHTML=`<h2>타깃 어법 6개</h2><p class="sub">월말평가에서 틀린 번호가 있는 단원부터 하세요. 개념을 읽고 ${gN}문장을 고쳐요.</p>
   ${S.gw.length?`<button class="m" style="width:100%;margin-top:10px;min-height:54px" data-on="gr">틀린 문제 모아서 재시 · ${S.gw.length}문장</button>`:''}
   ${G.map((g,i)=>{const r=gst(g.id),w=S.gw.filter(k=>k.startsWith(g.id+'.')).length;return`<button class="li" data-on="gc|${g.id}"><b>${i+1}</b><span><strong>${esc(g.name)}</strong><br><i>월말평가 ${esc(g.exam)}번</i></span><i>${r.f?`첫 점수 ${r.f[0]}/${r.f[1]}<br>${w?`남은 오답 ${w}`:'오답 해결 ✓'}`:'아직 안 함'}</i></button>`}).join('')}`}
 on.gh=()=>{gHome();top()};
 const rich=t=>t.split('<br>').map(x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')).join('<br>');
-on.gc=id=>{const g=G.find(x=>x.id===id);app.innerHTML=`<button data-on="gh">← 단원 고르기</button><h2 style="margin-top:14px">${esc(g.name)}</h2><p class="sub">월말평가 ${esc(g.exam)}번에서 물어본 어법이에요.</p>${g.c.map((c,i)=>`<h3>${i+1}. ${esc(c[0])}</h3><p>${rich(c[1])}</p><div class="ex">${rich(c[2])}</div>`).join('')}<div class="row"><button class="m g" data-on="gs|${id}">개념 이해했어요 · 20문장 풀기 →</button></div>`;top()};
+on.gc=id=>{const g=G.find(x=>x.id===id);app.innerHTML=`<button data-on="gh">← 단원 고르기</button><h2 style="margin-top:14px">${esc(g.name)}</h2><p class="sub">월말평가 ${esc(g.exam)}번에서 물어본 어법이에요.</p>${g.c.map((c,i)=>`<h3>${i+1}. ${esc(c[0])}</h3><p>${rich(c[1])}</p><div class="ex">${rich(c[2])}</div>`).join('')}<div class="row"><button class="m g" data-on="gs|${id}">개념 이해했어요 · ${gN}문장 풀기 →</button></div>`;top()};
 let Q=null;
 on.gs=id=>{gst(id).c=1;save();Q={u:id,L:shuf(gAll.filter(q=>q.u===id)),i:0,res:[]};gQ();top()};
 on.gr=()=>{Q={u:'',L:shuf(gAll.filter(q=>S.gw.includes(q.k))),i:0,res:[],re:1};if(Q.L.length){gQ();top()}else on.gh()};
@@ -223,6 +237,7 @@ on.vq=re=>{const T=re?V.filter(v=>(S.v.bad||[]).includes(v.no)):vT();
   const L=shuf(T).map((v,i)=>i%2?{id:v.no,h:v.kx,sub:v.en.replace(new RegExp(v.w.replace(/[ey]$/,'')+'\\w*','i'),'________'),o:[v.w,...v.dw],a:v.w,ex:`${v.w} = ${v.ko} · ${v.tip}`}:{id:v.no,h:v.w,o:[v.ko,...v.d],a:v.ko,ex:`${v.w} = ${v.ko} · ${v.tip}`});
   choice($('ch'),L,(c,t,bad)=>{const ids=T.map(v=>v.no);S.v.bad=[...(S.v.bad||[]).filter(n=>!ids.includes(n)),...bad];save();report('V',!!re,c,t,bad.map(Number));
     $('cr').innerHTML=`<div class="box"><b>${c} / ${t}</b> ${bad.length?'틀린 단어의 뜻과 혼동어를 위에서 확인하세요.':'모두 맞혔어요!'}</div><div class="row">${bad.length?`<button class="m g" data-on="vq|re">틀린 단어 재시 · ${S.v.bad.length}개</button>`:''}<button data-on="vb">단어 카드로</button></div>`;$('cr').scrollIntoView({block:'center'})})};
+if(gT.length&&gM()!==(S.gm||0)){S.gm=gM();save();report('M',true,S.gm,gT.length)} // 문장 수가 줄어 미션이 끝난 경우
 window.__s={U,gFix,S};
 const hs=()=>({'#r':'r','#g':'g','#v':'v'})[location.hash];tab(hs()||S.a);addEventListener('hashchange',()=>{const a=hs();if(a&&a!==S.a)tab(a)});
 }
